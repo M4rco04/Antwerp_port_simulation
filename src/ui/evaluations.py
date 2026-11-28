@@ -46,6 +46,12 @@ METRICS = [
     ("emissions.after_warmup_per_day.nox_t", "NOₓ in the area", "t/day"),
     ("utilisation_mean.pilot_boats_busy", "Pilot boats busy (mean)", "boats"),
     ("utilisation_mean.pilots_busy_river", "River pilots busy (mean)", "pilots"),
+    ("pilots.river.busy_p95", "River pilots busy (95th percentile)", "pilots"),
+    ("pilots.river.on_duty_max", "River pilots on duty (most)", "pilots"),
+    ("pilots.river.on_call_paid_h", "River pilots called in", "pilot-hours"),
+    ("pilots.sea.on_call_paid_h", "Sea pilots called in", "pilot-hours"),
+    ("pilots.dock.on_call_paid_h", "Dock pilots called in", "pilot-hours"),
+    ("pilots.ship_hours_waiting_for_pilot", "Ships waiting for a pilot", "ship-hours"),
     ("silent.anchorage_full", "Anchorage full (hidden shortage)", "events"),
     ("removed_infeasible", "Ships removed (infeasible)", "ships"),
 ]
@@ -130,13 +136,17 @@ def clean(body, available):
         raise ValueError("replications: 1 to 20")
     if not 1 <= workers <= MAX_WORKERS:
         raise ValueError(f"replications at once: 1 to {MAX_WORKERS} (memory)")
+    pilots = str(body.get("pilots") or "standard").strip().lower()     # the pilots on duty (MODEL.md §13.1)
+    if pilots not in ("fixed", "standard", "elastic", "scarce"):
+        raise ValueError("pilots: fixed, standard, elastic or scarce")
     options = body.get("options") or {}
     if not isinstance(options, dict):
         raise ValueError("options must be {strategy: {key: value}}")
     return {"label": str(body.get("label") or "").strip(), "scenario": scenario, **traffic, "days": days,
             "warmup": warmup, "reps": reps, "seed": seed, "workers": workers,
             "start": str(body.get("start") or "2026-10-21 00:00"), "weather": body.get("weather", "bootstrap"),
-            "strategies": strategies, "options": {k: v for k, v in options.items() if k in strategies}}
+            "strategies": strategies, "options": {k: v for k, v in options.items() if k in strategies},
+            "pilots": pilots}
 
 
 def create(settings):
@@ -161,10 +171,13 @@ def command(settings, item, eval_label):
            "--reps", str(s["reps"]), "--seed", str(s["seed"]), "--workers", str(s["workers"]),
            "--start", s["start"], "--weather", s["weather"], "--containers", s["containers"],
            "--container-rate", str(s["container_rate"]), "--background-rate", str(s["background_rate"]),
+           "--pilots", s.get("pilots") or "fixed",            # a plan made before the presets: every pilot on duty
            "--no-validation",                                 # the comparison reads the summary only (METRICS)
            "--vts", item["strategy"]]
     for k, v in (item.get("options") or {}).items():
         cmd += ["--vts-option", f"{k}={json.dumps(v)}"]
+    if item.get("resume"):                              # keep the seeds a stopped attempt finished
+        cmd.append("--resume")
     return cmd
 
 

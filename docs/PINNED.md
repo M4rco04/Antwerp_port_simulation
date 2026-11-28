@@ -107,11 +107,44 @@ the canal scaling per canal and Rijkswaterstaat's lock counts. Re-fit and re-val
 
 ## Pilots
 
-- **Pool sizes.** Still sized from the AIS peak. Public figures found: about 340 Flemish pilots in four corps
+- **Pool sizes.** The `fixed` pool is still sized from the AIS peak; the roster of the other presets is the model's own
+  99th percentile of pilots busy at present traffic, and the call delay (1 h) and the shortest call-out (4 h) are
+  assumed (MODEL.md §13.1). Real numbers on duty would replace all three. Public figures found: about 340 Flemish pilots in four corps
   (Flows, October 2025), a rota of 6 days on call and 5 off, about 900 hours on the bridge a year
   (Beroepsvereniging van Loodsen). No split by corps or zone, and no count of the Dutch pilots working the
   Scheldt or of the Brabo dock pilots. Ask DAB Loodswezen, the Dutch Loodswezen (region Scheldemonden) and Brabo
   for pilots on duty per zone.
+- **Anticipating arrivals** (pinned 28 November 2026). The pilot dispatcher (`PilotPool.dispatch`, fed by
+  `engine.pilot_demand`) calls pilots in for ships waiting under way, ships the VTS could clear but for their pilots,
+  ships a strategy holds to a set time and departures due, but not for arrivals: whether an arrival can go depends
+  on its berth, known only when the VTS checks it, and calling for every arrival would also call for those that then
+  anchor. So when the roster is out, an arrival that could go waits for a pilot called then, up to the call delay
+  (4 days at ×1.5, `standard`: 18.6 ship-hours waiting for a pilot against 0.7 with `fixed`). Pinned because it
+  changes how the default preset behaves: the ×1.0 runs would need checking against the AIS again (MODEL.md §19),
+  recalibrating where they move, and every comparison run again. The design:
+  1. *A read-only check at the ETA* (would the VTS clear the ship if it got there then?): a container ship's quay
+     free at its quay ETA (the terminal's free stretches, planned departures counted); a berth of its zone free that
+     takes it, or one whose ship is due to leave by then; ports and exits always; the tide and the CP windows only
+     for tide-dependent and window ships, on their route from the station, computed once and kept; the weather gate
+     at the ETA (an hour ahead, a forecast). It must not call `plan_route`, which draws the destination: drawn at
+     another time, the ship could get another berth and a seed would no longer reproduce a run.
+  2. *The ships counted*, each in its first pilot zone at the time it would want its pilot: ships sailing to the
+     pilot station (their ETA there from the distance left and their speed, as AIS shows it); container ships held
+     at sea (their entry time and the run to the station); ships lying out an anchor stay (when it ends); ships
+     waiting for a berth (when the check first passes, which ties a departure to the arrival waiting for its quay).
+     Calling after a clearance fails for want of a pilot stays as the fallback.
+  3. *Strategies:* `Control.plan_start` also for ships not yet waiting (under way to the station, at anchor), for a
+     strategy that means to hold an arrival; without a plan, the baseline's assumption (cleared on arrival).
+  4. *Measured:* `pilots.arrival_forecast` in the summary, the arrivals forecast that were cleared within a round of
+     coming, those forecast that were not (pilots called for nothing), those cleared that were not forecast. Weights
+     by class (the observed share cleared) only if too many forecast are not cleared.
+  5. *Later, ETA notices:* the generator draws arrivals a few hours ahead and holds them until their time, as the
+     pilots get notice of a ship hours before it comes. The ships should be the same seed by seed, since arrivals and
+     their attributes have their own random streams; a test has to show it.
+  6. *Checks:* unit tests (the check says yes with the quay free at the ETA and no with it taken; it changes no
+     target, candidate berth or random stream; `fixed` still reproduces the code before); a short `standard` run at
+     ×1.5 against the one above (the ship-hours waiting for a pilot clearly down, a few more calls, most arrivals
+     forecast cleared). About half a day for 1-4 and 6, half a day more for 5.
 
 ## Validation gaps (MODEL.md §19)
 

@@ -37,6 +37,7 @@ import math
 import numpy as np
 
 import navigation_rules as NR
+import services as SV
 from vts_api import (ARRIVAL_DELAY_MAX_MIN, KEEP_OPEN_MAX_MIN, LOCK_PRIORITIES, MIN_SPEED_KN, RESTRICTION_KINDS,
                      RESTRICTION_MAX_MIN, Control, Restriction, Result, ShipView, Strategy, View, is_number,
                      lever_hooks)
@@ -60,6 +61,8 @@ class VTS:
         self._open_against = {}                # (lock, chamber) -> minute it was first kept open against the default
         self.rejected = {}                     # lever -> refused orders and choices
         self.overrides = {}                    # lever -> choices the strategy made other than the default
+        self.pilot_blocked = {}                # ship id -> (minute, [(zone, n, minute)]): it could go but for its
+                                               # pilots (the last check of it), for the pilot dispatcher
         self.strategy = strategy
         self.view = View(sim, self)
         self.control = Control(self)
@@ -108,6 +111,8 @@ class VTS:
             self.requests.remove(ship)
         ship.vts_req = False
         ship.vts_recheck = None
+        ship.vts_plan_start = None
+        self.pilot_blocked.pop(ship.id, None)
 
     def due(self, ship, now):
         """Has a recheck the strategy asked for come due?"""
@@ -186,6 +191,7 @@ class VTS:
         that cannot be made at any tide removes the ship (reason "infeasible")."""
         sim = self.sim
         ship.infeasible = None
+        self.pilot_blocked.pop(ship.id, None)  # what it wants of the pilots is this check's, if any
         route = sim.plan_route(ship, now)  # chooses the destination once (ship.target) and routes to it
         target = ship.target
         reason = None
@@ -200,6 +206,8 @@ class VTS:
             return "infeasible", None
         if reason is None:
             ship.lock_voyage = sim.route_has_lock(route)
+            if sim.pilots.calling:                 # the pilot zone it starts in, for the pilot dispatcher
+                ship.vts_first_zone = sim.first_pilot_zone(route)
             gate = sim.weather_gate(ship, route, now)
             if gate:
                 reason = "weather"
@@ -213,6 +221,10 @@ class VTS:
         elif not sim.pilot_available(ship, route[0], now, route=route if book_ahead else None,
                                      first_zone=None if book_ahead else sim.first_pilot_zone(route)):
             reason = "pilot"
+            # when pilots can be called in: would it go but for them (the destination comes after the pilots)?
+            if sim.pilots.calling and (ship.departing or self.destination_ok(ship)):
+                self.pilot_blocked[ship.id] = (now, sim.pilot_wants(ship, route if book_ahead else None, now,
+                                                                    sim.first_pilot_zone(route)))
         elif not ship.departing and not self.destination_ok(ship):
             reason = "destination"
         return reason, route
@@ -351,14 +363,48 @@ class VTS:
         ship = self._ship(x)
         if ship is None or ship not in self.sim.ships:
             return self._reject("speed", ship, "not_in_area")
+        before = getattr(ship, "vts_speed_kn", None)
         if kn is None:
             ship.vts_speed_kn = None
+            if before is not None:
+                self.sim.retime_bookings(ship, self.sim.t)     # its later pilots: back to its planning speed
             return Result(True)
         top = max(ShipView(ship, self.sim).max_speed_kn(leg) for leg in ("sea", "river"))
         if not is_number(kn) or kn < MIN_SPEED_KN or kn > top + 1e-9:
             return self._reject("speed", ship, "out_of_range", kn=kn, max_kn=round(top, 2))
         ship.vts_speed_kn = float(kn)
+        if before is None or abs(before - float(kn)) > 1e-9:
+            self.sim.retime_bookings(ship, self.sim.t)         # its later pilots: booked for when it gets there
         return Result(True, value=float(kn))
+
+    def c_plan_start(self, x, at):
+        ship = self._ship(x)
+        bad = self._waiting(ship, "clearance")
+        if bad is not None:
+            return bad
+        if at is None:
+            ship.vts_plan_start = None
+            return Result(True)
+        if not is_number(at) or at < self.sim.t - 1e-9:
+            return self._reject("clearance", ship, "bad_time", at=at)
+        ship.vts_plan_start = float(at)
+        return Result(True, value=float(at))
+
+    def c_call_pilots(self, zone, n, at=None):
+        if "pilot_calls" not in self.strategy.levers:
+            return self._reject("pilot_calls", None, "lever_not_declared")
+        pool, now = self.sim.pilots, self.sim.t
+        if zone not in pool.base:
+            return self._reject("pilot_calls", None, "unknown_zone", zone=zone)
+        if not isinstance(n, int) or isinstance(n, bool) or n < 1:
+            return self._reject("pilot_calls", None, "bad_number", n=n)
+        at = now + SV.PILOT_CALL_DELAY_MIN if at is None else at
+        if not is_number(at) or at < now - 1e-9:
+            return self._reject("pilot_calls", None, "bad_time", at=at)
+        got = pool.plan_call(zone, n, at - SV.PILOT_CALL_DELAY_MIN, now)
+        if got == 0:
+            return self._reject("pilot_calls", None, "none_to_call", zone=zone)
+        return Result(True, value=got)
 
     def c_set_rank(self, x, rank):
         ship = self._ship(x)

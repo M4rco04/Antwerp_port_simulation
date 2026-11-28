@@ -8,6 +8,18 @@ separate forecast, B5 (disruption wrapper), B6 (metrics script), S2's announceme
 S4 was built on S3's game (the user's "equilibrium guidance with an evolutionary algorithm inside") rather than on S2's
 slot builder as §6b first proposed; its chromosome, robust fitness, seeds and operators are as §6b describes.
 
+**Pilots on call (2026-11-28).** Pilots are now a scenario and a result rather than a fixed pool (MODEL.md §13.1:
+a roster plus on-call pilots an hour away, `--pilots`, default `standard`); strategies are judged on the on-call
+pilot-hours as well. What changed in the strategies: S1's pilot reserve counts the pilots that can still be had
+within its window (free, on their way, callable in time), so it holds ships back only once the on-call cap is
+reached; S1's expected wait for a pilot is `View.pilot_wait_min` instead of a flat 30 min; S1's look-ahead lockages
+are off by default (the 60-day evaluations at ×1.0 and ×1.5: every class 3–9 % longer in the lock chamber, for a
+queue gain of the sea-going ships about as large; S2's screening found the same), so S3 and S4 have them off too; S3's pilot conflict
+waits `View.pilot_wait_min` instead of a flat 45 min and counts a pilot called in at `pilot_call_kg` (1,200 kg,
+assumed), and S3 and S4 announce the ships they hold to a later start (`Control.plan_start`). The engine now moves a
+ship's pilot bookings when a speed order changes when it gets there (S2's paced sea-going ships left their booked
+pilots waiting). Every result before this date is with the `fixed` pilots and the code before these changes.
+
 The proposal below was built on the five papers in `docs/strategies/` (§1), on what the runs
 show about where the time goes (§2: run `0046` and replication `0042`), and on the levers of the strategy API
 (`docs/VTS_API.md`). It extends `vts_strategies_feasible.md`: the lock look-ahead (L), plan-keyed clearance (A1)

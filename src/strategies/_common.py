@@ -40,6 +40,9 @@ SILL_M = {"Berendrecht": 13.6, "Zandvliet": 13.6, "Kieldrecht": 17.8, "Kallo": 1
 VOT_KG_MIN = {"container": 4000 / 60, "tanker": 2000 / 60, "bulk_general": 1500 / 60, "passenger": 2000 / 60,
               "inland_cargo": 300 / 60, "inland_tanker": 300 / 60}
 INLAND_SFC_G_KWH = 220.0 * 1.13                    # assumed for decisions only: a craft's engines and auxiliaries
+# what calling a pilot in costs the port, kg of fuel-equivalent (assumed, for decisions only: a call-out of at least
+# 4 h, services.PILOT_MIN_CALLOUT_MIN, at about 180 EUR an hour, fuel at 600 EUR a tonne)
+PILOT_CALL_KG = 1200.0
 
 
 def cycle_min(lock):

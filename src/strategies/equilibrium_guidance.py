@@ -15,7 +15,9 @@ The costs ships put on each other, pairwise:
 
     same lock side, arriving within half a cycle of each other: the later one waits its share of a return trip
     two ships starting now that need the same pilot zone when it has fewer pilots free than they need: the later one
-    (by precedence) waits for a pilot to come back; the same for pilot boats
+    (by precedence) waits until enough pilots are back, on their way or called in (View.pilot_wait_min), and a
+    pilot called in for it costs the port pilot_call_kg; the later of two ships wanting the last free pilot boat
+    waits for one to come back
 
 The VTS's lever is lam: each ship also counts lam times the cost it puts on the others (a non-monetary toll). lam 0 is
 the selfish equilibrium, lam 1 approaches the round's social optimum. Each round the strategy writes an event
@@ -24,8 +26,11 @@ the selfish equilibrium, lam 1 approaches the round's social optimum. Each round
 Locks and routing between rounds are as in strategy 1 (look-ahead lockages, earliest-entry chamber, lock balancing,
 waiting off the station), so strategies 1 and 3 use the same levers.
 
+A ship held for a later start is announced to the pilot dispatcher (Control.plan_start), so a pilot called in for it
+comes for then and not at once.
+
 Options: those of local_lookahead, plus lam 0.5, iters 1000, starts [0, 15, 45], speeds [1.0, 0.85, 0.7],
-mover_horizon_min 120, max_movers_per_lock 12, measure_poa True.
+mover_horizon_min 120, max_movers_per_lock 12, measure_poa True, pilot_call_kg (strategies/_common.PILOT_CALL_KG).
 """
 
 from __future__ import annotations
@@ -37,7 +42,7 @@ from strategies import _games as G
 from strategies.local_lookahead import LocalLookahead
 from vts_api import Result
 
-PILOT_WAIT_MIN = 45.0
+PILOT_WAIT_MAX_MIN = 240.0     # the wait counted when not enough pilots can be had at all (the cap is reached)
 BOAT_WAIT_MIN = 30.0
 
 
@@ -113,8 +118,9 @@ class GameModel:
                 cost_j = np.zeros((self.m[j], self.m[k]))
                 cost_k = np.zeros((self.m[j], self.m[k]))
                 if pj["zone"] and pj["zone"] == pk["zone"] and view.pilots_free(pj["zone"]) < pj["pilots"] + pk["pilots"]:
-                    cost_j += same * pj["vot"] * PILOT_WAIT_MIN
-                    cost_k += same * pk["vot"] * PILOT_WAIT_MIN
+                    wait, call = self.s.pilot_wait(pj["zone"], pj["pilots"] + pk["pilots"])
+                    cost_j += same * (pj["vot"] * wait + call)
+                    cost_k += same * (pk["vot"] * wait + call)
                 if pj["boat"] and pk["boat"] and view.pilot_boats_free() < 2:
                     cost_j += same * pj["vot"] * BOAT_WAIT_MIN
                     cost_k += same * pk["vot"] * BOAT_WAIT_MIN
@@ -186,8 +192,23 @@ class EquilibriumGuidance(LocalLookahead):
         self.mover_horizon = float(o.get("mover_horizon_min", 120.0))
         self.max_movers = int(o.get("max_movers_per_lock", 12))
         self.measure_poa = bool(o.get("measure_poa", True))
+        self.pilot_call_kg = float(o.get("pilot_call_kg", C.PILOT_CALL_KG))
         self.fuel = C.FuelModel()
         self.ordered = {}                      # ship id -> kn this strategy ordered
+        self._pilot_wait = {}                  # (minute, zone, n) -> pilot_wait, for one round
+
+    def pilot_wait(self, zone, n):
+        """(minutes the later of two ships starting together waits for its pilot, kg of fuel-equivalent the port
+        pays when a pilot is called in for it): until the n-th pilot of the zone is back, on its way or called in."""
+        key = (self.view.now, zone, n)
+        if key not in self._pilot_wait:
+            if len(self._pilot_wait) > 256:
+                self._pilot_wait.clear()
+            back = self.view.pilot_wait_min(zone, n, calls=False)
+            any_way = self.view.pilot_wait_min(zone, n)
+            self._pilot_wait[key] = (min(any_way, PILOT_WAIT_MAX_MIN),
+                                     self.pilot_call_kg if any_way < back else 0.0)
+        return self._pilot_wait[key]
 
     # ------------------------------------------------------------------ the players
     @staticmethod
@@ -306,6 +327,7 @@ class EquilibriumGuidance(LocalLookahead):
             start, f = p["strats"][profile[j]]
             if p["kind"] == "wait":
                 if start > 0:
+                    control.plan_start(ship, self.view.now + start)    # its pilot is wanted then, not now
                     if not ship.departing and ship.state == "wait_clearance" and ship.at_station:
                         if not control.wait_at_sea(ship, self.sea_wait_max).ok:
                             control.send_to_anchorage(ship)

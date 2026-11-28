@@ -13,13 +13,24 @@ engine's own. The components, each with an option to switch it off (all off: the
     chamber     locks: an inland craft queues at the chamber it can enter earliest (sea-going ships: the engine)
     jit         speed: a ship heading for a long lock queue slows down to arrive when it can go in
 
-Options (with their defaults): the switches above (True), horizon_min 30, hysteresis_min 15, complex_hysteresis_min 45,
-sea_wait_max_min 120, reserve_pilots 2, reserve_boats 1, reserve_window_min 90, sea_weight 3.0, jit_sea_going False
-(sea-going ships under pilotage have pilots and tugs booked for when they come out of the lock; slowing them is left
-off unless asked).
+Options (with their defaults): the switches above (True, lookahead False), horizon_min 30, hysteresis_min 15,
+complex_hysteresis_min 45, sea_wait_max_min 120, reserve_pilots 2, reserve_boats 1, reserve_window_min 90,
+sea_weight 3.0, jit_sea_going False (sea-going ships under pilotage have pilots and tugs booked for when they come out
+of the lock; slowing them is left off unless asked).
+
+lookahead is off by default since the 60-day evaluations (seeds 2-5, x1.0 and x1.5, against baselines 201 and 203):
+a chamber held open for a ship coming kept every ship in it waiting (every class 3-9 % longer in the chamber at both
+loads), while the sea-going ships it waited for gained in the queue about what they lost in the chamber (strategy 2's
+screening runs found the same, docs/strategies/port_management_strategies.md).
+
+The pilot reserve counts the pilots that can still be had within its window: free now, called and on their way, and
+the on-call pilots the engine can still call when a call is met within the window (MODEL.md §13.1). With pilots called
+in it only holds ships back once all the on-call pilots allowed are out; with the "fixed" pilots it is as before.
 """
 
 from __future__ import annotations
+
+import math
 
 from strategies import _common as C
 from strategies.baseline import Baseline
@@ -34,7 +45,7 @@ class LocalLookahead(Baseline):
 
     def start(self):
         o = self.options
-        self.on = {k: bool(o.get(k, True)) for k in SWITCHES}
+        self.on = {k: bool(o.get(k, k != "lookahead")) for k in SWITCHES}
         self.horizon = float(o.get("horizon_min", 30.0))
         self.hyst = float(o.get("hysteresis_min", 15.0))
         self.hyst_complex = float(o.get("complex_hysteresis_min", 45.0))
@@ -110,9 +121,17 @@ class LocalLookahead(Baseline):
             return False
         return any(0.0 <= hw - now <= self.reserve_window for hw in self.view.high_waters())
 
-    def short_of(self):
+    def pilots_at_hand(self, zone):
+        """Pilots of a zone that can be had within the reserve window: free now, called and on their way, and
+        those the engine can still call when a call is met within the window (math.inf: no cap)."""
         v = self.view
-        return v.pilots_free("river") <= self.reserve_pilots or v.pilot_boats_free() <= self.reserve_boats
+        n = v.pilots_free(zone) + sum(1 for t in v.pilots_arriving(zone) if t <= self.reserve_window)
+        if v.pilot_call_delay_min <= self.reserve_window:
+            n += v.pilots_callable(zone)
+        return n
+
+    def short_of(self):
+        return self.pilots_at_hand("river") <= self.reserve_pilots or self.view.pilot_boats_free() <= self.reserve_boats
 
     def on_tick(self, now):
         view, control = self.view, self.control
@@ -135,7 +154,14 @@ class LocalLookahead(Baseline):
         """Minutes an uncleared arrival can expect to wait, by the check it failed (None: unknown or long)."""
         view = self.view
         if result.reason == "pilot":
-            return 30.0
+            # until a pilot is back, on its way or called in (a check failed for a later stretch or a pilot boat
+            # still costs a round)
+            zones = view.pilot_zones(result.route) if result.route else []
+            if not zones:
+                return 30.0
+            zone = zones[0][0]
+            w = view.pilot_wait_min(zone, ship.pilots_needed(zone))
+            return None if w == math.inf else max(w, view.round_min)
         if result.reason == "destination" and ship.terminal:
             for k in range(1, 9):
                 at = view.now + 30.0 * k

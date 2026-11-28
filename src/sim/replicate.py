@@ -26,6 +26,10 @@ the suggestion is later than --warmup, run again with a longer one.
 Two configurations are compared on the same seeds: the arrivals, the ships' attributes and the weather come from
 their own random streams (engine.STREAMS), so replication i has the same ships arriving in the same weather in
 both, and the difference per seed (a paired t interval) is far tighter than the difference of two means.
+
+--resume reuses the folder of --label and keeps every replication that already has its summary.json (a set stopped
+part-way: only the missing seeds run; or seeds run one by one as separate processes into one folder, then gathered by
+a last --resume over all of them).
 """
 
 from __future__ import annotations
@@ -61,6 +65,10 @@ def flatten(summary):
         for k, v in (summary.get(group) or {}).items():
             if isinstance(v, (int, float)) and not isinstance(v, bool):
                 row[f"{group}.{k}"] = v
+    for k, v in (summary.get("pilots") or {}).items():  # the pilots on duty and called in (MODEL.md §13.1)
+        for kk, vv in (v.items() if isinstance(v, dict) else [(None, v)]):
+            if isinstance(vv, (int, float)) and not isinstance(vv, bool) and vv == vv:
+                row[f"pilots.{k}" + (f".{kk}" if kk is not None else "")] = vv
     em = summary.get("emissions") or {}                # fuel and exhaust after the warm-up (MODEL.md §17.1), tonnes
     for group in ("after_warmup_per_day", "after_warmup_fuel_by_activity_t"):
         for k, v in (em.get(group) or {}).items():
@@ -130,6 +138,19 @@ def full_speed():
         pass
 
 
+def done_row(seed, out):
+    """The row and series of a replication saved before (--resume), or None when it did not finish its run."""
+    out = Path(out)
+    if not (out / "summary.json").is_file() or not (out / "timeseries.csv").is_file():
+        return None
+    summary = json.loads((out / "summary.json").read_text())
+    measured = json.loads((out / "validation.json").read_text()) if (out / "validation.json").is_file() else {}
+    held = json.loads((out / "validation_holdout.json").read_text()) if (out / "validation_holdout.json").is_file() else {}
+    series = pd.read_csv(out / "timeseries.csv")["ships"].to_numpy()
+    return ({"seed": seed, "wall_s": None, **flatten(summary), **{f"v.{k}": v for k, v in measured.items()},
+             **{f"h.{k}": v for k, v in held.items()}}, series)
+
+
 def one(job):
     """One replication (a worker process): run, save the small outputs, return its row and its series."""
     cfg, seed, out = job
@@ -145,7 +166,7 @@ def one(job):
                             container_mode=cfg["containers"], container_rate=cfg["container_rate"],
                             bunching=cfg["bunching"], routing=cfg["routing"], checks=cfg["checks"],
                             vts=cfg.get("vts", "baseline"), vts_options=cfg.get("vts_options"),
-                            background_rate=cfg.get("background_rate"))
+                            background_rate=cfg.get("background_rate"), pilots=cfg.get("pilots") or "fixed")
     sim.run(progress_hours=1e9)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -234,6 +255,10 @@ def main():
     p.add_argument("--containers", choices=("replay", "weeks", "nhpp"), default="weeks")
     p.add_argument("--container-rate", type=float, default=1.0)
     p.add_argument("--no-bunching", action="store_true")
+    p.add_argument("--pilots", choices=("fixed", "standard", "elastic", "scarce"), default="standard",
+                   help="the pilots on duty (docs/MODEL.md, 13.1): fixed (every pilot of the AIS-sized pool on duty), standard "
+                        "(a roster and on-call pilots up to that pool), elastic (no cap on the on-call pilots), scarce "
+                        "(the roster alone)")
     p.add_argument("--background-rate", type=float, default=None,
                    help="multiply the arrival rate of the other traffic (default: generator.BACKGROUND_RATE_FACTOR, 1)")
     p.add_argument("--routing", choices=("lanes", "shortest"), default="lanes")
@@ -244,6 +269,7 @@ def main():
     p.add_argument("--measure-until", type=float, help="day of the run at which the validation numbers (v.*) end; default: its end")
     p.add_argument("--holdout", type=float, nargs=2, metavar=("FROM", "TO"),
                    help="days of the run measured as a second window (h.*: validate.py compare --prefix h.)")
+    p.add_argument("--resume", action="store_true", help="reuse the folder of --label; seeds already done are kept")
     p.add_argument("--vts", default="baseline",
                    help="the VTS strategy: a name from src/strategies, module:Class or file.py:Class (docs/VTS_API.md)")
     p.add_argument("--vts-option", action="append", default=[], metavar="KEY=VALUE",
@@ -258,21 +284,42 @@ def main():
            "containers": a.containers, "container_rate": a.container_rate, "bunching": not a.no_bunching,
            "routing": a.routing, "checks": a.checks, "measure_until": a.measure_until, "holdout": a.holdout, "set": a.set,
            "vts": a.vts, "vts_options": parse_options(a.vts_option), "background_rate": a.background_rate,
+           "pilots": a.pilots,
            "no_validation": a.no_validation}
-    out = new_folder(a.label, a.vts)
+    if a.resume and a.label and (OUT / a.label / "config.json").is_file():
+        out = OUT / a.label
+        old = json.loads((out / "config.json").read_text())
+        # (a folder made before the pilot presets ran with every pilot on duty)
+        differ = [k for k in cfg if k not in ("reps", "seed", "no_validation")
+                  and old.get(k, "fixed" if k == "pilots" else cfg[k]) != cfg[k]]
+        if differ:
+            raise SystemExit(f"--resume: {out.name} was made with other settings ({', '.join(differ)})")
+    else:
+        out = new_folder(a.label, a.vts)
     (out / "config.json").write_text(json.dumps(cfg, indent=2))
     seeds = [a.seed + i for i in range(a.reps)]
     log.info("%d replications of %.1f days (seeds %d-%d), %d at once -> %s", a.reps, a.days, seeds[0], seeds[-1], a.workers, out)
     t0 = time.time()
     rows, series = [], []
-    with ProcessPoolExecutor(max_workers=max(1, a.workers)) as pool:
-        for row, s in pool.map(one, [(cfg, seed, str(out / f"rep_{seed}")) for seed in seeds]):
+    todo = []
+    for seed in seeds:
+        old = done_row(seed, out / f"rep_{seed}") if a.resume else None
+        if old is None:
+            todo.append(seed)
+        else:
+            rows.append(old[0])
+            series.append(old[1])
+            log.info("  seed %d kept from before", seed)
+    with ProcessPoolExecutor(max_workers=max(1, min(a.workers, len(todo) or 1))) as pool:
+        for row, s in pool.map(one, [(cfg, seed, str(out / f"rep_{seed}")) for seed in todo]):
             rows.append(row)
             series.append(s)
             log.info("  seed %d done in %d s", row["seed"], row["wall_s"])
+    order = sorted(range(len(rows)), key=lambda i: rows[i]["seed"])
+    rows, series = [rows[i] for i in order], [series[i] for i in order]
     reps = pd.DataFrame(rows)
     reps.to_csv(out / "replications.csv", index=False)
-    results = pd.DataFrame({k: interval(reps[k]) for k in reps.columns if k not in ("seed", "wall_s")}).T
+    results = pd.DataFrame({k: interval(reps[k].dropna()) for k in reps.columns if k not in ("seed", "wall_s")}).T
     results.index.name = "result"
     results.to_csv(out / "results.csv")
 

@@ -58,6 +58,9 @@ DEFAULTS = {
     "vts": "baseline",                 # the VTS strategy (src/strategies, docs/VTS_API.md): a name, "module:Class"
                                        # or "path/file.py:Class"
     "vts_options": {},                 # options passed to the strategy (its constructor)
+    "pilots": "standard",              # the pilots on duty (services.PILOT_PRESETS, MODEL.md §13.1): fixed (every pilot
+                                       # on duty), standard (a roster and on-call pilots up to the fixed pool),
+                                       # elastic (no cap on the on-call pilots), scarce (the roster alone)
     "max_minutes": 60.0,               # stop (and save) after this much wall-clock time
     "progress_hours": 2.0,             # simulated hours between status lines
     "viewer": False,                   # build the interactive viewer at the end (large: 6 to 115 MB)
@@ -88,6 +91,11 @@ def clean_config(cfg: dict) -> dict:
         raise ValueError("weather must be bootstrap or replay")
     if out["routing"] not in ("lanes", "shortest"):
         raise ValueError("routing must be lanes or shortest")
+    sys.path.insert(0, str(ROOT / "src" / "agents"))
+    from services import PILOT_PRESETS
+    out["pilots"] = str(out["pilots"]).strip().lower()
+    if out["pilots"] not in PILOT_PRESETS:
+        raise ValueError(f"pilots must be one of {', '.join(PILOT_PRESETS)}")
     if out["containers"] not in ("replay", "weeks", "nhpp"):
         raise ValueError("containers must be replay, weeks or nhpp")
     if not out["days"] > 0:
@@ -211,7 +219,8 @@ def execute(path: Path) -> dict:
         sim = engine.Simulation(cfg["start"], cfg["days"], cfg["seed"], cfg["delays"], cfg["warmup"], cfg["background"],
                                 weather_mode=cfg["weather"], container_mode=cfg["containers"],
                                 container_rate=cfg["container_rate"], bunching=cfg["bunching"], routing=cfg["routing"],
-                                vts=cfg["vts"], vts_options=cfg["vts_options"], background_rate=cfg["background_rate"])
+                                vts=cfg["vts"], vts_options=cfg["vts_options"], background_rate=cfg["background_rate"],
+                                pilots=cfg.get("pilots") or "fixed")     # a run queued before the presets: fixed
         write_status(path, state="running")
         stop = path / STOP_FILE
         sim.run(cfg["progress_hours"], cfg["max_minutes"], should_stop=stop.exists)
@@ -332,6 +341,9 @@ def parser():
                    help="the VTS strategy: a name from src/strategies, module:Class or file.py:Class (docs/VTS_API.md)")
     p.add_argument("--vts-option", action="append", default=[], metavar="KEY=VALUE",
                    help="an option for the strategy (VALUE read as JSON where it can be); may be given several times")
+    p.add_argument("--pilots", choices=("fixed", "standard", "elastic", "scarce"), default=DEFAULTS["pilots"],
+                   help="the pilots on duty: fixed (every pilot of the AIS-sized pool on duty), standard (a roster and "
+                        "on-call pilots up to that pool), elastic (on-call pilots without a cap), scarce (the roster alone)")
     p.add_argument("--progress-hours", type=float, default=DEFAULTS["progress_hours"], help="simulated hours between status lines")
     p.add_argument("--max-minutes", type=float, default=DEFAULTS["max_minutes"], help="stop (and save) after this much wall-clock time")
     p.add_argument("--run-dir", type=Path, help="run an existing, queued run folder (used by the setup page)")
@@ -351,7 +363,7 @@ def main():
                "weather": a.weather, "containers": a.containers, "container_rate": a.container_rate,
                "bunching": not a.no_bunching, "delays": not a.no_delays, "background": not a.no_background,
                "background_rate": a.background_rate,
-               "routing": a.routing, "vts": a.vts, "vts_options": parse_options(a.vts_option),
+               "routing": a.routing, "vts": a.vts, "vts_options": parse_options(a.vts_option), "pilots": a.pilots,
                "max_minutes": a.max_minutes, "progress_hours": a.progress_hours, "viewer": a.viewer or a.open}
         try:
             path = new_run(clean_config(cfg))

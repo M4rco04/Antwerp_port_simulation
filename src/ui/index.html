@@ -107,6 +107,9 @@ td.good { color: var(--good); } td.bad { color: var(--critical); }
       <div class="field"><label for="vts">VTS strategy</label>
         <select id="vts" title="the traffic-management strategy of the run (src/strategies, docs/VTS_API.md)"><option value="baseline">baseline</option></select>
         <div class="hint" id="vtshint">First come first served: the strategy the model is calibrated with</div></div>
+      <div class="field"><label for="pilots">Pilots</label>
+        <select id="pilots" title="the pilots on duty (docs/MODEL.md §13.1)"><option value="standard">Standard: a roster, pilots called in up to the AIS-sized pool (1 h to come)</option><option value="elastic">Elastic: a roster, pilots called in without a limit</option><option value="scarce">Scarce: the roster alone</option><option value="fixed">Fixed: every pilot of the AIS-sized pool on duty</option></select>
+        <div class="hint">Evaluations use this too; pilots called in are a result (pilot-hours)</div></div>
     </fieldset>
     <fieldset>
       <legend>Weather</legend>
@@ -157,7 +160,7 @@ td.good { color: var(--good); } td.bad { color: var(--critical); }
 "use strict";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const FIELDS = ["label", "start", "days", "warmup", "seed", "containers", "container_rate", "bunching", "delays", "background", "background_rate", "routing", "vts", "weather", "max_minutes", "viewer"];
+const FIELDS = ["label", "start", "days", "warmup", "seed", "containers", "container_rate", "bunching", "delays", "background", "background_rate", "routing", "vts", "pilots", "weather", "max_minutes", "viewer"];
 let DEF = {};
 function fill(cfg) {
   for (const k of FIELDS) { const el = $(k); if (!el || cfg[k] === undefined) continue;
@@ -199,7 +202,7 @@ function settings(c) {
   const parts = [`${c.days} d from ${esc(c.start)}`, `seed ${c.seed}`,
     c.containers === "nhpp" ? `containers: Poisson ×${c.container_rate}${c.bunching ? "" : ", no bunching"}` : `containers: schedule${c.delays ? " + delays" : ""}`,
     c.background ? (c.background_rate && c.background_rate != 1 ? `other traffic ×${c.background_rate}` : "") : "no other traffic", c.routing === "shortest" ? "shortest routes" : "fairway lanes",
-    c.vts && c.vts !== "baseline" ? `VTS: ${esc(c.vts)}` : "", `weather: ${c.weather}`];
+    c.vts && c.vts !== "baseline" ? `VTS: ${esc(c.vts)}` : "", c.pilots ? `pilots: ${esc(c.pilots)}` : "", `weather: ${c.weather}`];
   return parts.filter(Boolean).join(" · ");
 }
 let logFor = null;
@@ -273,7 +276,8 @@ $("evalform").onsubmit = async e => {
   const c = read();
   const body = { scenario: $("ev_scenario").value, strategies: evalChosen(), reps: +$("ev_reps").value, seed: +$("ev_seed").value,
     workers: +$("ev_workers").value, days: +$("ev_days").value, warmup: +$("ev_warmup").value, label: $("ev_label").value,
-    start: c.start, weather: c.weather, containers: c.containers, container_rate: c.container_rate, background_rate: c.background_rate || 1 };
+    start: c.start, weather: c.weather, containers: c.containers, container_rate: c.container_rate, background_rate: c.background_rate || 1,
+    pilots: c.pilots || "standard" };
   if (body.warmup >= body.days) { $("ev_msg").className = "msg err"; $("ev_msg").textContent = "The warm-up must be shorter than the run."; return; }
   $("ev_go").disabled = true; $("ev_msg").className = "msg"; $("ev_msg").textContent = "Starting…";
   const r = await fetch("/api/evaluations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -296,7 +300,7 @@ async function pollEvals() {
     const items = ev.items.map(it => `<li>${evState(it.state)} ${esc(it.strategy)}${it.replication ? ` <span class="small">→ results/replications/${esc(it.replication)}</span>` : ""}${it.state === "running" || it.state === "failed" ? ` <a href="#" data-log="${ev.id}/${it.n}">log</a>` : ""}</li>`).join("");
     const done = ev.items.filter(it => it.state === "done").length;
     return `<div style="margin-bottom:12px"><b>${esc(ev.id)}</b> ${esc(ev.label)} ${evState(ev.state)}
-      <div class="small">${esc(sc)} · ${st.reps} × ${st.days} d (warm-up ${st.warmup}) · seeds from ${st.seed} · created ${esc(ev.created)}</div>
+      <div class="small">${esc(sc)} · ${st.reps} × ${st.days} d (warm-up ${st.warmup}) · seeds from ${st.seed} · pilots: ${esc(st.pilots || "fixed")} · created ${esc(ev.created)}</div>
       <ul class="items">${items}</ul>
       ${ev.id === EVRUN ? `<button data-stop="${ev.id}">Stop</button> ` : ""}${done >= 2 ? `<button data-cmp="${ev.id}">Compare with the baseline</button>` : ""}
       ${EVLOG && EVLOG.startsWith(ev.id + "/") ? `<pre id="evlog">…</pre>` : ""}</div>`;
