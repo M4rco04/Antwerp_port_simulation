@@ -1,0 +1,24 @@
+{
+  "state": "done",
+  "created": "2026-11-28 19:52:58",
+  "progress": 1.0,
+  "id": "S4-seed-5-1.5",
+  "started": "2026-11-28 19:52:59",
+  "error": null,
+  "last_line": "day 56.06 | area 1100 done 23469 removed   1 | sailing  94 blocked   1 berth 451 anchored  48 vts 127 lockq 94 | pilots s/r/d 18/49/17 tugs 1 | 7200 s wall, 128 s per day",
+  "finished": "2026-11-28 21:54:56",
+  "wall_s": 7317,
+  "note": null,
+  "viewer": "viewer.html",
+  "viewer_mb": 184.3,
+  "summary": {
+    "days": 56.06,
+    "stopped_early": true,
+    "stop_reason": "wall-clock limit",
+    "ships_generated": 24569,
+    "ships_finished_after_warmup": 22528,
+    "still_in_area": 1100,
+    "removed_infeasible": 1,
+    "anchored_mean": 25.58
+  }
+}

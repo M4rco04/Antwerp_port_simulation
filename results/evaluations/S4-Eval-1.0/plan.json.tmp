@@ -1,0 +1,52 @@
+{
+  "id": "S4-Eval-1.0",
+  "folder": "S4-Eval-1.0",
+  "label": "S4-Eval-1.0",
+  "created": "2026-11-28 11:18:06",
+  "state": "running",
+  "settings": {
+    "label": "S4-Eval-1.0",
+    "scenario": "base",
+    "containers": "nhpp",
+    "container_rate": 1.0,
+    "background_rate": 1.0,
+    "days": 60.0,
+    "warmup": 11.0,
+    "reps": 4,
+    "seed": 2,
+    "workers": 3,
+    "start": "2026-10-21 00:00",
+    "weather": "bootstrap",
+    "strategies": [
+      "baseline",
+      "evolutionary_guidance"
+    ],
+    "options": {}
+  },
+  "items": [
+    {
+      "n": 1,
+      "strategy": "baseline",
+      "options": {},
+      "state": "queued",
+      "replication": null,
+      "started": null,
+      "finished": null,
+      "returncode": null,
+      "log": "01_baseline.log"
+    },
+    {
+      "n": 2,
+      "strategy": "evolutionary_guidance",
+      "options": {},
+      "state": "queued",
+      "replication": null,
+      "started": null,
+      "finished": null,
+      "returncode": null,
+      "log": "02_evolutionary-guidance.log"
+    }
+  ],
+  "started": "2026-11-28 11:18:06",
+  "finished": null
+}
