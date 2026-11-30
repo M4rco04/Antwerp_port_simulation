@@ -26,6 +26,8 @@ before now (a change of zone close ahead needs a pilot free now), and taking the
 up all of the ship's bookings in that zone. A booking at least a call's delay ahead may go to an on-call
 pilot who is not on duty yet: the pilot is called that delay before the booking. Jobs go to the rostered
 pilots first, so on-call pilots fall idle and go off duty again.
+Pilotage can be stopped for a while (suspend: the event pilots_off, sim/scenario_events.py): until then no pilot of
+the zone takes a new job, is booked for one that would start before then, or is called in; pilots on board finish.
 A tug sails from its base to the ship (TUG_SPEED_KN, straight line x DETOUR), assists, and sails back.
 """
 
@@ -115,9 +117,25 @@ class PilotPool:
         self.calls = []                             # (zone, minute, why) of every call
         self.spells = []                            # (zone, from, to) of every on-call duty that ended
         self.jobs = []                              # (zone, on_call, from, to) of every job that ended (time on board)
+        self.stopped = {}                           # zone -> minute until which pilotage is stopped (suspend)
 
     def _job_min(self, zone):
         return PILOT_LEG_MIN[zone] + PILOT_RETURN_MIN[zone]
+
+    # ------------------------------------------------------------------ pilotage stopped
+    def suspend(self, zones, until):
+        """Stop pilotage in these zones until minute `until` (the event pilots_off): no new job, booking or call
+        before then; pilots on board finish their voyage."""
+        for z in zones:
+            self.stopped[z] = max(self.stopped.get(z, float("-inf")), float(until))
+
+    def off(self, zone, t):
+        """Is pilotage of the zone stopped at minute t?"""
+        return bool(self.stopped) and t < self.stopped.get(zone, float("-inf"))
+
+    def resumes(self, zone, t):
+        """The first minute from t at which the zone's pilotage is not stopped."""
+        return max(t, self.stopped.get(zone, float("-inf"))) if self.off(zone, t) else t
 
     # ------------------------------------------------------------------ the on-call pilots
     def on_call_count(self, zone):
@@ -142,6 +160,8 @@ class PilotPool:
 
     def call(self, zone, n, now, why="short"):
         """Call up to n on-call pilots of the zone now (ready after the call's delay). Returns how many."""
+        if self.off(zone, now):
+            return 0
         k = int(min(n, self.callable(zone)))
         for _ in range(k):
             self._go_on_duty(self._new_on_call(zone), now, why)
@@ -150,6 +170,8 @@ class PilotPool:
     def plan_call(self, zone, n, call_at, now):
         """Reserve up to n on-call pilots of the zone to be called at minute call_at (now at the earliest), kept
         without a booking (Control.call_pilots). Returns how many."""
+        if self.off(zone, max(call_at, now)):
+            return 0
         k = int(min(n, self.callable(zone)))
         for _ in range(k):
             p = self._new_on_call(zone)
@@ -157,12 +179,12 @@ class PilotPool:
         return k
 
     def maintain(self, now):
-        """Every step: call the reserved on-call pilots whose time has come; let go of those whose booking ended
-        before they were called."""
+        """Every step: call the reserved on-call pilots whose time has come (not while pilotage is stopped); let go
+        of those whose booking ended before they were called."""
         for p in [p for p in self.pilots if p.on_call and not p.on_duty]:
             if not p.bookings and not p.kept:
                 self.pilots.remove(p)
-            elif p.call_at is not None and p.call_at <= now:
+            elif p.call_at is not None and p.call_at <= now and not self.off(p.zone, now):
                 self._go_on_duty(p, now, "booking" if p.bookings else "strategy")
 
     def _spoken_for(self, p, until):
@@ -183,7 +205,8 @@ class PilotPool:
         delay = PILOT_CALL_DELAY_MIN
         called = 0
         for zone in self.base:
-            wants = sorted(max(t, now) for t in demand.get(zone, ()))
+            # pilotage stopped: nobody is called (the wants wait for its end), and idle on-call pilots go off duty
+            wants = [] if self.off(zone, now) else sorted(max(t, now) for t in demand.get(zone, ()))
             until = max([now + delay] + [max(t, now + delay) for t in wants])
             supply = sorted((self.expected_free(p, now), p.on_call, i) for i, p in enumerate(self.pilots)
                             if p.zone == zone and p.on_duty and not self._spoken_for(p, until))
@@ -227,11 +250,11 @@ class PilotPool:
         t = []
         for p in self.pilots:
             if p.zone == zone and p.on_duty:
-                at = self.expected_free(p, now)
+                at = self.resumes(zone, self.expected_free(p, now))
                 if not self._clash(p, at, at + job):
                     t.append(at - now)
-        if calls:
-            t += [PILOT_CALL_DELAY_MIN] * int(min(self.callable(zone), n))
+        if calls:                                   # (a call is made once pilotage is not stopped)
+            t += [self.resumes(zone, now) - now + PILOT_CALL_DELAY_MIN] * int(min(self.callable(zone), n))
         t.sort()
         return t[n - 1] if len(t) >= n else math.inf
 
@@ -264,6 +287,8 @@ class PilotPool:
         """Pilots of the zone free now for ship_id: not on board, back from their last job, booked by
         this ship or with no other ship's booking before this job (time on board + return) ends."""
         self._expire(now)
+        if self.off(zone, now):                     # pilotage stopped: no new job
+            return []
         job = self._job_min(zone)
         return [p for p in self.pilots if p.zone == zone and p.on_duty and p.ship is None and p.free_at <= now
                 and (ship_id in p.bookings or not self._clash(p, now, now + job, ship_id, rank))]
@@ -302,14 +327,20 @@ class PilotPool:
         return max(now, p.free_at)
 
     def _bookable(self, zone, at, now, ship_id=None):
-        """Pilots that will be back by `at` and have no other booking within one job of it, those on duty first."""
+        """Pilots that will be back by `at` and have no other booking within one job of it, those on duty first. None
+        for a job that would start while pilotage is stopped."""
+        if self.off(zone, at):
+            return []
         job = self._job_min(zone)
         return sorted((p for p in self.pilots if p.zone == zone and self.expected_free(p, now) <= at
                        and not self._clash(p, at, at + job, ship_id)),
                       key=lambda p: (not p.on_duty, self.expected_free(p, now)))
 
     def _to_call(self, zone, at, now):
-        """On-call pilots not on duty yet that could be booked for `at`: none sooner than a call's delay away."""
+        """On-call pilots not on duty yet that could be booked for `at`: none sooner than a call's delay away, nor
+        any that would be called, or start, while pilotage is stopped."""
+        if self.off(zone, at) or self.off(zone, at - PILOT_CALL_DELAY_MIN):
+            return 0
         return 0 if at < now + PILOT_CALL_DELAY_MIN - 1e-9 else self.callable(zone)
 
     def can_book(self, zone, n, at, now, ship_id=None):

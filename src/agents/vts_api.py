@@ -300,8 +300,11 @@ class View:
 
     # resources
     def pilots_free(self, zone):
-        """Pilots of a zone ("sea", "river", "dock") free now (on duty, not on board, back from their last job)."""
+        """Pilots of a zone ("sea", "river", "dock") free now (on duty, not on board, back from their last job); none
+        while the zone's pilotage is stopped (event pilots_off)."""
         sim = self._sim
+        if sim.pilots.off(zone, sim.t):
+            return 0
         return sum(1 for p in sim.pilots.pilots
                    if p.zone == zone and p.on_duty and p.ship is None and p.free_at <= sim.t)
 
@@ -321,7 +324,10 @@ class View:
     def pilots_callable(self, zone):
         """How many more on-call pilots of a zone could be called now: 0 when pilots are not called in (the
         "fixed" and "scarce" pilots), math.inf when there is no cap ("elastic"). The engine calls them
-        (MODEL.md §13.1); a strategy can call them ahead only with the pilot_calls lever (Control.call_pilots)."""
+        (MODEL.md §13.1); a strategy can call them ahead only with the pilot_calls lever (Control.call_pilots). None
+        while the zone's pilotage is stopped (event pilots_off)."""
+        if self._sim.pilots.off(zone, self._sim.t):
+            return 0
         return self._sim.pilots.callable(zone)
 
     @property
@@ -420,6 +426,13 @@ class View:
     def restrictions(self):
         """The restrictions in force or to come."""
         return [r for r in self._vts.restrictions.values() if r.until > self._sim.t]
+
+    def events(self):
+        """The run's events (a traffic surge, pilotage stopped, a storm, a lock out of service: sim/scenario_events.py)
+        that have started, each a dict with its kind and settings, start_min, end_min and in_force. Known from its
+        start, with its end; not before (a storm is seen coming in weather(minute))."""
+        scenario = getattr(self._sim, "scenario", None)
+        return scenario.known(self._sim.t) if scenario else []
 
 
 class Control:

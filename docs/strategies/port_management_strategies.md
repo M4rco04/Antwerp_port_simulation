@@ -4,7 +4,8 @@ Status: **S1–S4 implemented (2026-11-26).** Code: `src/strategies/local_lookah
 `equilibrium_guidance.py`, `evolutionary_guidance.py`, helpers `_common.py` (B1, B2, B4) and `_games.py`; unit tests
 `tests/test_port_strategies.py`; selectable on the setup page. **S2 was rebuilt on 2026-11-27 (version 2, §5.0)** after
 the 60-day runs 201–204 showed that its slot plan held ships whose resources were free. Not built yet: B3 as a
-separate forecast, B5 (disruption wrapper), B6 (metrics script), S2's announcement variant and one-way restrictions.
+separate forecast, B5 (disruption wrapper: replaced by the events of `surge_and_disruption_scenarios.md`, built
+2026-11-30), B6 (metrics script), S2's announcement variant and one-way restrictions.
 S4 was built on S3's game (the user's "equilibrium guidance with an evolutionary algorithm inside") rather than on S2's
 slot builder as §6b first proposed; its chromosome, robust fitness, seeds and operators are as §6b describes.
 
@@ -579,7 +580,7 @@ go/no-go gate. It tunes a strategy; it is not a strategy of its own.
 ## 7. Evaluation, shared by all strategies
 
 - **Scenarios**: base (×1.0), **loaded (×1.25, the main case)**, stress (×1.75).
-- **Disruptions**, through B5 and on the loaded scenario: D1 Berendrecht's approach closed for 6 h on day 13;
+- **Disruptions** (replaced on 2026-11-30 by the events of `surge_and_disruption_scenarios.md`), through B5 and on the loaded scenario: D1 Berendrecht's approach closed for 6 h on day 13;
   D2 Pas van Borssele closed for 4 h. Each is compared with the same seed undisturbed (paired).
 - **Runs**: `--days 18 --warmup 11`, evaluation seeds `2001–2003` (development seeds `1001…`),
   `replicate.py --workers 3`, chained one after another.

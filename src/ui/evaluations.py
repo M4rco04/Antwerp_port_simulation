@@ -35,8 +35,18 @@ SCENARIOS = {          # docs/strategies/run_plan.md: the same container process
 }
 MAX_WORKERS = 3                                    # the most that has run without running out of memory
 
-# what the comparison shows: (column of replications.csv, label, unit); classes are added below
+# what the comparison shows: (column of replications.csv, label, unit); classes are added below. The resilience.*
+# columns come from resilience.csv, in a set run with events (replicate.py --event): what the event did against the twin
 METRICS = [
+    ("resilience.excess_ship_h.all", "Event: extra ship-hours waiting against the twin", "ship-hours"),
+    ("resilience.excess_ship_h.sea_going", "Event: extra ship-hours waiting, sea-going ships", "ship-hours"),
+    ("resilience.peak_excess", "Event: most extra ships waiting at once", "ships"),
+    ("resilience.recovery_h", "Event: hours from its end until the waiting is back to the twin's", "h"),
+    ("resilience.recovered", "Event: seeds that recovered before the run ended", "share"),
+    ("resilience.extra_fuel_t", "Event: extra fuel against the twin", "t"),
+    ("resilience.on_call_paid_h", "Event: extra on-call pilot-hours", "pilot-hours"),
+    ("resilience.containers.extra_delay_h_mean", "Event: extra delay of the container ships due from its start", "h"),
+    ("resilience.silent.next_call_dropped", "Event: calls dropped (ships gone elsewhere)", "calls"),
     ("anchored_mean", "Ships at anchor (mean)", "ships"),
     ("containers.berth_delay_h_mean", "Container berth delay, mean", "h"),
     ("containers.late_over_2h_share", "Containers more than 2 h late", "share"),
@@ -148,11 +158,23 @@ def clean(body, available):
     options = body.get("options") or {}
     if not isinstance(options, dict):
         raise ValueError("options must be {strategy: {key: value}}")
+    # events of the runs (sim/scenario_events.py), one per line: each seed's twin then runs beside it
+    sys.path.insert(0, str(ROOT / "src" / "sim"))
+    from scenario_events import parse_all as parse_events
+    events = body.get("events") or []
+    if isinstance(events, str):
+        events = [s.strip() for s in events.splitlines() if s.strip()]
+    events = parse_events(events)
+    for e in events:
+        if e["day"] >= days:
+            raise ValueError(f"event {e['kind']} starts on day {e['day']:g}, after the run's {days:g} days")
+    if events and traffic.get("containers") != "nhpp" and any("container" in e.get("classes", "").split("+") for e in events):
+        raise ValueError("a traffic surge of container ships needs the nhpp container mode")
     return {"label": str(body.get("label") or "").strip(), "scenario": scenario, **traffic, "days": days,
             "warmup": warmup, "reps": reps, "seed": seed, "workers": workers,
             "start": str(body.get("start") or "2026-10-21 00:00"), "weather": body.get("weather", "bootstrap"),
             "strategies": strategies, "options": {k: v for k, v in options.items() if k in strategies},
-            "pilots": pilots}
+            "pilots": pilots, "events": events}
 
 
 def create(settings):
@@ -182,6 +204,11 @@ def command(settings, item, eval_label):
            "--vts", item["strategy"]]
     for k, v in (item.get("options") or {}).items():
         cmd += ["--vts-option", f"{k}={json.dumps(v)}"]
+    if s.get("events"):                                 # the events, and with them each seed's twin (replicate.py)
+        sys.path.insert(0, str(ROOT / "src" / "sim"))
+        from scenario_events import text as event_text
+        for e in s["events"]:
+            cmd += ["--event", event_text(e)]
     if item.get("resume"):                              # keep the seeds a stopped attempt finished
         cmd.append("--resume")
     return cmd
@@ -293,7 +320,11 @@ def compare(eid):
         if it["state"] == "done" and it["replication"]:
             f = REPLICATIONS / it["replication"] / "replications.csv"
             if f.is_file():
-                reps[it["strategy"]] = pd.read_csv(f).set_index("seed")
+                df = pd.read_csv(f).set_index("seed")
+                r = f.parent / "resilience.csv"            # a set with events: what they did against the twins
+                if r.is_file():
+                    df = df.join(pd.read_csv(r).set_index("seed").add_prefix("resilience."), how="left")
+                reps[it["strategy"]] = df
     metrics = list(METRICS) + [(f"{c}.{k}", f"{c.replace('_', ' ')}: {lab}", "h") for c in CLASSES for k, lab in PER_CLASS]
     base = reps.get("baseline")
     rows = []

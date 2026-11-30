@@ -167,6 +167,6 @@ py src/sim/replicate.py --label abl-S4-nominal --days 18 --warmup 11 --reps 3 --
 
 Phases 0–2 fit in one working day and a night; the loaded evaluation in a night; the rest in two more nights.
 
-**Not in this plan yet** (code not written): the disruption runs (wrapper B5: a lock closed for 6 h, a river stretch
-closed for 4 h) and the robustness check of the fuel results at speed exponents 2.5 and 3.5 (P3). They are added once
-that code exists.
+**Not in this plan yet**: the disruption runs, now built as events with their twins (`surge_and_disruption_scenarios.md`, §6 there for the commands; they replace wrapper B5: a lock closed for 6 h, a river stretch
+closed for 4 h); and the robustness check of the fuel results at speed exponents 2.5 and 3.5 (P3), added once its
+code exists.

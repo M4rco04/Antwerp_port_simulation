@@ -232,6 +232,8 @@ class Lock:
     times: LockTimes = field(default_factory=LockTimes)
     next_turn: int = 1
     rng: object = None                # for the holds (LOCK_HOLD_P); None: a lock that never holds
+    out_until: float | None = None    # out of service until this minute (event lock_out): no ship goes in, those in
+                                      # it when it failed are locked through and let out
 
     # -- static checks (routing) ----------------------------------------------------------
 
@@ -360,6 +362,13 @@ class Lock:
                 small = leaving[0].ship.loa <= self.times.small_loa_m
                 c.task, c.timer_min = ("exit", leaving[0]), self.times.small_exit_min if small else self.times.exit_min
                 return True
+            if self.out_until is not None and t < self.out_until:
+                # out of service: the ships in it when it failed are locked through and let out; nothing else
+                if c.ships:
+                    c.state, c.task, c.timer_min = "closing", None, self._gate_min(c)
+                    events.append(self._event("closing", t, c, side=here, ships=len(c.ships)))
+                    return True
+                return False
             if self.lock_type == "A" and abs(levels.get("a", 0.0) - levels.get("b", 0.0)) < self.tidal_gate_eps_m:
                 for side in (here, there):
                     if c.queue[side]:

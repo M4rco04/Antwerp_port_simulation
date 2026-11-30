@@ -62,6 +62,8 @@ DEFAULTS = {
     "pilots": "standard",              # the pilots on duty (services.PILOT_PRESETS, MODEL.md §13.1): fixed (every pilot
                                        # on duty), standard (a roster and on-call pilots up to the fixed pool),
                                        # elastic (no cap on the on-call pilots), scarce (the roster alone)
+    "events": [],                      # the run's events (scenario_events.py): a traffic surge, pilotage stopped, a storm,
+                                       # a lock out of service, as "kind:key=value,..." or dicts
     "max_minutes": 60.0,               # stop (and save) after this much wall-clock time
     "progress_hours": 2.0,             # simulated hours between status lines
     "viewer": False,                   # build the interactive viewer at the end (large: 6 to 115 MB)
@@ -109,6 +111,14 @@ def clean_config(cfg: dict) -> dict:
         raise ValueError("other traffic rate must be between 0 and 5")
     if out["max_minutes"] <= 0:
         raise ValueError("max minutes must be positive")
+    from scenario_events import parse_all as parse_events
+    events = out["events"]
+    if isinstance(events, str):
+        events = [s for s in events.splitlines() if s.strip()]
+    out["events"] = parse_events(events)       # ValueError for an event that makes no sense
+    for e in out["events"]:
+        if e["day"] >= out["days"]:
+            raise ValueError(f"event {e['kind']} starts on day {e['day']:g}, after the run's {out['days']:g} days")
     return out
 
 
@@ -223,7 +233,8 @@ def execute(path: Path) -> dict:
                                 weather_mode=cfg["weather"], container_mode=cfg["containers"],
                                 container_rate=cfg["container_rate"], bunching=cfg["bunching"], routing=cfg["routing"],
                                 vts=cfg["vts"], vts_options=cfg["vts_options"], background_rate=cfg["background_rate"],
-                                pilots=cfg.get("pilots") or "fixed")     # a run queued before the presets: fixed
+                                pilots=cfg.get("pilots") or "fixed",     # a run queued before the presets: fixed
+                                events=cfg.get("events") or None)
         write_status(path, state="running")
         stop = path / STOP_FILE
         sim.run(cfg["progress_hours"], cfg["max_minutes"], should_stop=stop.exists)
@@ -347,6 +358,9 @@ def parser():
     p.add_argument("--pilots", choices=("fixed", "standard", "elastic", "scarce"), default=DEFAULTS["pilots"],
                    help="the pilots on duty: fixed (every pilot of the AIS-sized pool on duty), standard (a roster and "
                         "on-call pilots up to that pool), elastic (on-call pilots without a cap), scarce (the roster alone)")
+    p.add_argument("--event", action="append", default=[], metavar="KIND:KEY=VALUE,...",
+                   help="an event of the run (sim/scenario_events.py): traffic_surge, pilots_off, storm, lock_out, e.g. "
+                        "storm:day=14,hours=24,bft=9; may be given several times")
     p.add_argument("--progress-hours", type=float, default=DEFAULTS["progress_hours"], help="simulated hours between status lines")
     p.add_argument("--max-minutes", type=float, default=DEFAULTS["max_minutes"], help="stop (and save) after this much wall-clock time")
     p.add_argument("--run-dir", type=Path, help="run an existing, queued run folder (used by the setup page)")
@@ -367,6 +381,7 @@ def main():
                "bunching": not a.no_bunching, "delays": not a.no_delays, "background": not a.no_background,
                "background_rate": a.background_rate,
                "routing": a.routing, "vts": a.vts, "vts_options": parse_options(a.vts_option), "pilots": a.pilots,
+               "events": a.event,
                "max_minutes": a.max_minutes, "progress_hours": a.progress_hours, "viewer": a.viewer or a.open}
         try:
             path = new_run(clean_config(cfg))

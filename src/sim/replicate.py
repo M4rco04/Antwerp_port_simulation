@@ -33,6 +33,17 @@ both, and the difference per seed (a paired t interval) is far tighter than the 
 --resume reuses the folder of --label and keeps every replication that already has its summary.json (a set stopped
 part-way: only the missing seeds run; or seeds run one by one as separate processes into one folder, then gathered by
 a last --resume over all of them).
+
+Events (--event, repeatable; sim/scenario_events.py): a traffic surge, pilotage stopped, a storm, a lock out of
+service. Each seed is then also run without them, its twin, at the same time as the run with them (the two are next to
+each other in the queue, so with --workers 2 they run side by side): twin/rep_<seed>/, twin/replications.csv. Up to
+the event the two are the same run; what the event did is read from the pair (resilience.py) into
+
+    resilience.csv          per seed: excess ship-hours waiting, peak excess, recovery time, extra fuel, calls lost ...
+    resilience_results.csv  per measure: mean and 95 % interval over the seeds
+
+    py src/sim/replicate.py --label surge-baseline --days 30 --warmup 12.5 --reps 4 --seed 2 --containers nhpp
+        --no-validation --event traffic_surge:day=14,days=3,factor=3,classes=sea_going
 """
 
 from __future__ import annotations
@@ -180,7 +191,8 @@ def one(job):
                             container_mode=cfg["containers"], container_rate=cfg["container_rate"],
                             bunching=cfg["bunching"], routing=cfg["routing"], checks=cfg["checks"],
                             vts=cfg.get("vts", "baseline"), vts_options=cfg.get("vts_options"),
-                            background_rate=cfg.get("background_rate"), pilots=cfg.get("pilots") or "fixed")
+                            background_rate=cfg.get("background_rate"), pilots=cfg.get("pilots") or "fixed",
+                            events=cfg.get("events") or None)
     sim.run(progress_hours=1e9)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -292,15 +304,25 @@ def main():
                    help="an option for the strategy (VALUE read as JSON where it can be); may be given several times")
     p.add_argument("--set", action="append", default=[], metavar="module.NAME=json",
                    help="set a constant of the model for this run (apply_overrides); may be given several times")
+    p.add_argument("--event", action="append", default=[], metavar="KIND:KEY=VALUE,...",
+                   help="an event of the run (sim/scenario_events.py): traffic_surge, pilots_off, storm, lock_out, e.g. "
+                        "pilots_off:day=14,hours=36; may be given several times. Each seed's twin (the run without the "
+                        "events) runs beside it, and resilience.csv is written")
+    p.add_argument("--no-twin", action="store_true", help="with --event: no twins (and no resilience.csv)")
     a = p.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     log = logging.getLogger("replicate")
+    from scenario_events import label as event_label, parse_all as parse_events
+    try:
+        events = parse_events(a.event)
+    except ValueError as e:
+        raise SystemExit(f"--event: {e}")
     cfg = {"label": a.label, "reps": a.reps, "seed": a.seed, "start": a.start, "days": a.days, "warmup": a.warmup,
            "delays": not a.no_delays, "background": not a.no_background, "weather": a.weather,
            "containers": a.containers, "container_rate": a.container_rate, "bunching": not a.no_bunching,
            "routing": a.routing, "checks": a.checks, "measure_until": a.measure_until, "holdout": a.holdout, "set": a.set,
            "vts": a.vts, "vts_options": parse_options(a.vts_option), "background_rate": a.background_rate,
-           "pilots": a.pilots,
+           "pilots": a.pilots, "events": events,
            "no_validation": a.no_validation, "code": code_version()}
     if a.resume and a.label and (OUT / a.label / "config.json").is_file():
         out = OUT / a.label
@@ -319,22 +341,42 @@ def main():
     (out / "config.json").write_text(json.dumps(cfg, indent=2))
     seeds = [a.seed + i for i in range(a.reps)]
     log.info("%d replications of %.1f days (seeds %d-%d), %d at once -> %s", a.reps, a.days, seeds[0], seeds[-1], a.workers, out)
+    twins = bool(events) and not a.no_twin
+    twin_cfg = {**cfg, "events": []}
+    for e in events:
+        log.info("event: %s", event_label(e))
+    if twins:
+        (out / "twin").mkdir(exist_ok=True)
+        (out / "twin" / "config.json").write_text(json.dumps(twin_cfg, indent=2))
+        log.info("each seed's twin (no events) runs beside it -> %s", out / "twin")
+        if a.workers < 2:
+            log.warning("--workers %d: the twins run after their event runs, not beside them", a.workers)
     t0 = time.time()
-    rows, series = [], []
-    todo = []
+    rows, series, twin_rows = [], [], []
+    jobs = []                                    # (kind, seed, job): each seed's twin right after it, so they run together
     for seed in seeds:
         old = done_row(seed, out / f"rep_{seed}") if a.resume else None
         if old is None:
-            todo.append(seed)
+            jobs.append(("event" if events else "run", seed, (cfg, seed, str(out / f"rep_{seed}"))))
         else:
             rows.append(old[0])
             series.append(old[1])
             log.info("  seed %d kept from before", seed)
-    with ProcessPoolExecutor(max_workers=max(1, min(a.workers, len(todo) or 1))) as pool:
-        for row, s in pool.map(one, [(cfg, seed, str(out / f"rep_{seed}")) for seed in todo]):
-            rows.append(row)
-            series.append(s)
-            log.info("  seed %d done in %d s", row["seed"], row["wall_s"])
+        if twins:
+            old = done_row(seed, out / "twin" / f"rep_{seed}") if a.resume else None
+            if old is None:
+                jobs.append(("twin", seed, (twin_cfg, seed, str(out / "twin" / f"rep_{seed}"))))
+            else:
+                twin_rows.append(old[0])
+                log.info("  seed %d (twin) kept from before", seed)
+    with ProcessPoolExecutor(max_workers=max(1, min(a.workers, len(jobs) or 1))) as pool:
+        for (kind, seed, _), (row, s) in zip(jobs, pool.map(one, [j for _, _, j in jobs])):
+            if kind == "twin":
+                twin_rows.append(row)
+            else:
+                rows.append(row)
+                series.append(s)
+            log.info("  seed %d%s done in %d s", seed, " (twin)" if kind == "twin" else "", row["wall_s"])
     order = sorted(range(len(rows)), key=lambda i: rows[i]["seed"])
     rows, series = [rows[i] for i in order], [series[i] for i in order]
     reps = pd.DataFrame(rows)
@@ -392,6 +434,25 @@ def main():
                     suggested, a.warmup, suggested)
     else:
         log.info("warm-up: the ships in the area settle by day %g (--warmup %g is enough)", suggested, a.warmup)
+    if twins and twin_rows:
+        tw = pd.DataFrame(sorted(twin_rows, key=lambda r: r["seed"]))
+        tw.to_csv(out / "twin" / "replications.csv", index=False)
+        tres = pd.DataFrame({k: interval(tw[k].dropna()) for k in tw.columns if k not in ("seed", "wall_s", "code")}).T
+        tres.index.name = "result"
+        tres.to_csv(out / "twin" / "results.csv")
+        import resilience
+        try:
+            _, res = resilience.for_set(out)
+        except SystemExit as e:
+            log.warning("resilience: %s", e)
+        else:
+            log.info("\nwhat the events did, against the twins (resilience_results.csv; mean +- 95 %% half-width):")
+            for k in ("identical_before", "excess_ship_h.all", "excess_ship_h.sea_going", "peak_excess", "recovered",
+                      "recovery_h", "extra_fuel_t", "on_call_paid_h", "silent.next_call_dropped", "jam", "surge_ships"):
+                if k in res.index and res.loc[k, "mean"] is not None and not pd.isna(res.loc[k, "mean"]):
+                    r = res.loc[k]
+                    hw = "" if r["half_width"] is None or pd.isna(r["half_width"]) else f" +- {r['half_width']:.1f}"
+                    log.info("  %-34s %9.1f%s", k, r["mean"], hw)
     log.info("results in %s", out)
 
 

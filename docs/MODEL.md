@@ -1327,3 +1327,46 @@ No set of parameter values brings every number within 5 % of the record, and the
 - **Spread of the sailing times at sea.** The 90th percentiles from 3.10° E to km 8 are 10 % short (a speed of its own per ship, §7, is not enough there; at sea ships also slow for their berth time).
 - **Container ships planned at their class's speed.** Each ship sails at a speed of its own (§7), but the time a container ship is let in for its berth time is planned at its class's speed: a fast one can moor more than 2 h before its berth time.
 - **Out of scope by design** (taken out of the record's count, above): container ships laid up or under repair, and container calls at Zeebrugge.
+
+## 20. Events: surges and disruptions
+
+An event is an input of a run, like the traffic factors: the engine applies it at its time for every VTS strategy
+alike, and no strategy can lift it (`src/sim/scenario_events.py`; the experiment design is
+`docs/strategies/surge_and_disruption_scenarios.md`). It is given as text, `--event kind:key=value,...` to
+`pipeline.py` and `replicate.py` (repeatable) or in the Events box of the setup page's evaluation card. `day` is the
+day of the run it starts on (warm-up included), `hours` or `days` its length.
+
+| Event | Default | In the model |
+| --- | --- | --- |
+| `traffic_surge` | 3 days, `factor=3`, `classes=sea_going` (container ships, bulk and general cargo ships, tankers), `ramp_h=0` | In its window the generator draws, after the usual arrivals of each 5-minute slice, extra ones at (factor − 1) × the slice's rate (its hour, weekday and daily factor) from two random streams of its own (`surge_arrivals`, `surge_attributes`), numbered from 1,000,001 (C1000001, B1000002 …). Container ships only in `nhpp` mode |
+| `pilots_off` | 36 h, all zones (`zones=sea+river+dock`) | From its start no pilot of the zones takes a new job, is booked for one that would start before its end, or is called in (`PilotPool.suspend`); pilots on board finish their voyage, and idle on-call pilots go off duty as usual. Ships wait for clearance with the reason `pilot`, or at a pilot change as for any missing pilot (§13.1) |
+| `storm` | 24 h, 9 Bft (the middle of the force, 22.7 m/s), gusts 1.35 × the wind, from 270°, 980 hPa, ramped over 3 h either side | The hours of the run's weather are replaced (never calmer than they were) before the water levels are made from it, so the storm surge of the water follows (§4.2). Every weather rule then applies as it is (§5.1: no boarding at sea from 8 Bft but by shore-based pilotage, no sea-going start from 9 Bft, the ULCV limits, cranes stopped in gusts, the extra tug). The levels the planning is set on (the run's lowest water, its usual high water, which high waters count) are those without the storm, as in its twin |
+| `lock_out` | 48 h, `lock=` one of the locks (Berendrecht, Zandvliet, Kieldrecht, Kallo, Boudewijn, Van Cauwelaert, Terneuzen …) | From its start the lock takes no ship in; a lockage under way is finished and its ships let out (`Lock.out_until`). Ships waiting at it, and ships that come to its waiting place, go on from there by another way if there is one (`divert_from_lock`: the other lock of the pair or of the complex, `TWIN_LOCKS`, `LOCK_COMPLEXES`); new routes keep off it while it is out; a ship that has no other way waits for it. None of the four container terminals is behind a lock |
+
+**What the strategies know.** An event is in `View.events()` from its start, with its end (as announced, which is
+its real end); not before. A storm is in the weather, which strategies and the weather gates read ahead, so it is
+seen coming. While pilotage is stopped the view shows no pilot free or callable.
+
+**Output.** `summary.json` → `events` (each event with its start and end minute) and `surge_ships`; `events.csv` →
+`event_start`, `event_end`, `lock_out_diverted` (with the lock taken instead); `timeseries.csv` → `event` (the kinds in
+force) and `waiting_ships`, `waiting_sea_going`, `waiting_container` (every ship kept from going on, WAITING_STATES,
+planned anchor stays left out).
+
+**Twins and resilience.** `replicate.py --event` runs each seed's twin, the same seed and settings without the events,
+beside it (`twin/rep_<seed>/`). With the common random numbers (§1: streams per purpose, a stream per ship, new
+streams spawned after the old ones, surge ships numbered apart) the two are one run until the event starts, checked
+on every step (`resilience.identical_before`; a storm parts them a little earlier, as ships act on it when they see it
+coming). `src/sim/resilience.py` then reads per seed the excess of ships waiting over the twin, its sum (ship-hours),
+its peak, the recovery time (hours from the event's end until the excess, averaged over 6 h, stays within 10 % of the
+twin's waiting or 2 ships for 24 h), the extra fuel and on-call pilot-hours, the extra delay of the container ships due
+from the start, and the calls dropped, anchorages full and squeeze-pasts more than the twin's (`resilience.csv`,
+`resilience_results.csv`; `resilience.py compare <set> <reference set>` sets a strategy's against the baseline's, seed
+by seed). The setup page's comparison shows them beside the other figures.
+
+**Assumed, and not modelled.** The storm's profile (a block of one force with ramps) and gust factor; that a lock out
+of service fails whole (a lock here is one chamber; Terneuzen, Kreekrak and Hansweert, with several, fail whole too);
+that ships already sailing for a lock out of service go on to its waiting place before they turn. A ship whose next
+berth zone stays full drops that call after 24 h (`NEXT_CALL_WAIT_MIN`, §15.2), which under a surge removes demand: it
+is counted (`silent.next_call_dropped`), and runs that should keep every call can lengthen the wait with
+`--set engine.NEXT_CALL_WAIT_MIN=...`. Not built: a fairway closed by an accident and a terminal out of service
+(the design: `docs/strategies/surge_and_disruption_scenarios.md` §3).
