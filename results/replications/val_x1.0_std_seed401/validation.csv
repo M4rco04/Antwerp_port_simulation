@@ -1,0 +1,135 @@
+number,group,what,unit,kind,model,model_se,reps,record,record_se,difference,z,tolerance,verdict
+arrivals.bulk_general,Arrivals,bulk and general cargo ships entering,a day,I,30.4118,,1,29.83416,1.3819897052723638,0.019361698133951107,0.4179770643705027,0.1,agrees
+arrivals.container,Arrivals,container ships entering,a day,I,12.5294,,1,12.723656077776388,0.8646382666368232,-0.01526731598126754,-0.22466745374569608,0.1,agrees
+arrivals.inland_cargo,Arrivals,inland cargo craft entering,a day,I,137.8824,,1,139.818552,3.277990957355512,-0.013847604429489593,-0.5906520259476229,0.1,agrees
+arrivals.inland_tanker,Arrivals,inland tankers entering,a day,I,91.1765,,1,91.223928,2.6886337544302457,-0.0005199074523517171,-0.01764018618074928,0.1,agrees
+arrivals.passenger,Arrivals,passenger ships entering,a day,I,5.5294,,1,5.058,0.5690328164751662,0.09319889284302096,0.8284232233213792,0.1,agrees
+arrivals.tanker,Arrivals,tankers entering,a day,I,20.1176,,1,18.50304,1.0883521624216368,0.08725917470858847,1.4834904139920353,0.1,agrees
+flow.km08.inland,River traffic,"km 8, off Vlissingen: inland",passages a day,E,12.6471,,1,12.733333333333333,0.7068822672005145,-0.006772251308900458,-0.12199108300572423,0.25,agrees
+flow.km08.sea_going,River traffic,"km 8, off Vlissingen: sea-going",passages a day,E,111.8235,,1,105.4,3.469321327895483,0.060944022770398384,1.851514862100287,0.15,agrees
+flow.km32.inland,River traffic,"km 32, Terneuzen to Hansweert: inland",passages a day,E,151.7647,,1,179.0,10.533845677714513,-0.1521525139664804,-2.5855039871733845,0.25,agrees
+flow.km32.sea_going,River traffic,"km 32, Terneuzen to Hansweert: sea-going",passages a day,E,81.7647,,1,80.86666666666666,1.5912458930232916,0.011105111294311767,0.5643586181561947,0.15,agrees
+flow.km48.inland,River traffic,"km 48, Hansweert to Bath: inland",passages a day,E,84.7059,,1,92.0,5.881366864129135,-0.07928369565217391,-1.2402048993894979,0.25,agrees
+flow.km48.sea_going,River traffic,"km 48, Hansweert to Bath: sea-going",passages a day,E,81.5294,,1,80.46666666666667,1.7261756978020926,0.013207125103562471,0.6156576846067787,0.15,agrees
+flow.km62.inland,River traffic,"km 62, Bath to the Zandvliet locks: inland",passages a day,E,84.8235,,1,91.4,5.577847340361776,-0.07195295404814014,-1.1790390806166204,0.25,agrees
+flow.km62.sea_going,River traffic,"km 62, Bath to the Zandvliet locks: sea-going",passages a day,E,81.4706,,1,80.66666666666667,1.5044906325703942,0.009966115702479336,0.5343558251072844,0.15,agrees
+flow.km68.inland,River traffic,"km 68, Zandvliet to Deurganckdok: inland",passages a day,E,108.5882,,1,132.06666666666666,6.568660562649098,-0.17777738515901056,-3.5743157136434447,0.25,agrees
+flow.km68.sea_going,River traffic,"km 68, Zandvliet to Deurganckdok: sea-going",passages a day,E,46.4118,,1,45.53333333333333,1.7697636825473317,0.019292825768667674,0.49637512359968644,0.15,agrees
+flow.km72.inland,River traffic,"km 72, Deurganckdok to Boudewijn: inland",passages a day,E,82.6471,,1,103.26666666666667,4.535013694174386,-0.19967301484828925,-4.54674849012127,0.25,agrees
+flow.km72.sea_going,River traffic,"km 72, Deurganckdok to Boudewijn: sea-going",passages a day,E,21.1765,,1,22.0,1.9808608037440498,-0.03743181818181815,-0.41572835327120994,0.15,agrees
+flow.km80.inland,River traffic,"km 80, Kallo to Antwerp: inland",passages a day,E,46.3529,,1,51.733333333333334,4.651130601586658,-0.10400322164948458,-1.1568011724929608,0.25,agrees
+flow.km80.sea_going,River traffic,"km 80, Kallo to Antwerp: sea-going",passages a day,E,3.9412,,1,3.6666666666666665,0.6666666666666665,0.07487272727272727,0.41180000000000005,0.15,agrees
+flow.km88.inland,River traffic,"km 88, above Antwerp: inland",passages a day,E,42.6471,,1,46.4,4.63506305499823,-0.08088146551724132,-0.8096761479766816,0.25,agrees
+flow.km88.sea_going,River traffic,"km 88, above Antwerp: sea-going",passages a day,E,2.7647,,1,2.066666666666667,0.6507626783183432,0.3377580645161289,1.0726388537479492,0.15,agrees
+flow.sea.sea_going,River traffic,"sea, 3.10°E (Wandelaar to Wielingen): sea-going",passages a day,E,79.7059,,1,78.86666666666666,2.4589325339157244,0.010641166525781991,0.3412998615284916,0.15,agrees
+port.antwerp_calls,River traffic,"sea-going ships calling at Antwerp (the port's statistics, 2020 and 2021)",a day,E,39.7059,,1,38.099999999999994,0.8000000000000007,0.042149606299212744,2.007375000000005,0.1,agrees
+transit.km08_to_km62.in.median,Sailing times,"sea-going, km 8 to km 62, median",h,C,2.6667,,1,2.666388888888893,0.03779095879119792,0.00011667882070892317,0.008232421750024359,0.1,agrees
+transit.km08_to_km62.in.p90,Sailing times,"sea-going, km 8 to km 62, 90th percentile",h,E,3.25,,1,3.499444444444392,0.07603654401504692,-0.07128115573899226,-3.280586298017822,0.1,agrees
+transit.km08_to_km62.out.median,Sailing times,"sea-going, km 62 to km 8, median",h,C,2.5,,1,2.499722222222226,0.04276011790507685,0.00011112345816043629,0.006496188303092687,0.1,agrees
+transit.km08_to_km62.out.p90,Sailing times,"sea-going, km 62 to km 8, 90th percentile",h,E,3.0833,,1,3.25,0.04076625167650488,-0.05129230769230771,-4.0891667284700475,0.1,agrees
+transit.km32_to_km48.in.median,Sailing times,"inland, km 32 to km 48, median",h,E,1.1667,,1,1.1666666666666667,0.004651095661417839,2.8571428571425423e-05,0.007166770103190769,0.1,agrees
+transit.km32_to_km48.in.p90,Sailing times,"inland, km 32 to km 48, 90th percentile",h,E,1.5,,1,1.6666666666666667,0.042214795649343946,-0.10000000000000003,-3.9480628557598356,0.1,differs
+transit.km32_to_km48.out.median,Sailing times,"inland, km 48 to km 32, median",h,E,1.1667,,1,1.1666666666666667,0.017226655735342645,2.8571428571425423e-05,0.0019349857479848598,0.1,agrees
+transit.km32_to_km48.out.p90,Sailing times,"inland, km 48 to km 32, 90th percentile",h,E,1.5,,1,1.5833333333333333,0.04198895447056155,-0.052631578947368376,-1.9846489245584396,0.1,agrees
+transit.sea_to_km08.in.median,Sailing times,"sea-going, sea to km 8, median",h,C,1.8333,,1,1.8333333333333333,0.023733514500123808,-1.818181818181618e-05,-0.001404483660991539,0.1,agrees
+transit.sea_to_km08.in.p90,Sailing times,"sea-going, sea to km 8, 90th percentile",h,E,2.1667,,1,2.4166666666666665,0.05408727122743431,-0.1034344827586206,-4.621543313131272,0.1,differs
+transit.sea_to_km08.out.median,Sailing times,"sea-going, km 8 to sea, median",h,C,1.6667,,1,1.6666666666666667,0.01300555021595606,1.9999999999997796e-05,0.002563008314129928,0.1,agrees
+transit.sea_to_km08.out.p90,Sailing times,"sea-going, km 8 to sea, 90th percentile",h,E,2.0,,1,2.1997777777778023,0.04520296186534744,-0.09081725426811801,-4.419572734479414,0.1,agrees
+underway.dock.inland,Ships under way,dock: inland,ships,E,25.9877,,1,27.02445919984155,1.1003832232263924,-0.038363735317509334,-0.9421801223047627,0.25,agrees
+underway.dock.sea_going,Ships under way,dock: sea-going,ships,E,3.2653,,1,2.7604175084175084,0.08802626295497055,0.18290077136625987,5.735589296125883,0.15,differs
+underway.river.inland,Ships under way,river: inland,ships,E,23.021,,1,25.549577837195482,1.4646915982320967,-0.0989674997100867,-1.726355118202023,0.25,agrees
+underway.river.sea_going,Ships under way,river: sea-going,ships,E,12.5125,,1,13.017349970291146,0.2549457055811603,-0.03878285299568201,-1.980225433255754,0.15,agrees
+underway.sea.inland,Ships under way,sea: inland,ships,E,0.4154,,1,0.6547722321251733,0.04220952815234684,-0.3655809155929697,-5.671047334649352,0.25,differs
+underway.sea.sea_going,Ships under way,sea: sea-going,ships,E,11.1007,,1,10.029412556941969,0.29814243527852197,0.1068145753278967,3.593206857847136,0.15,agrees
+pilots.dock.mean,Piloted ships under way,"dock, mean",ships,E,3.2422,,1,3.1955620915032674,0.11090264728593419,0.014594586855545336,0.4205301644106709,0.15,agrees
+pilots.dock.p95,Piloted ships under way,"dock, 95th percentile",ships,E,7.0,,1,6.933333333333334,0.2481678899199121,0.009615384615384581,0.2686353447586667,0.15,agrees
+pilots.river.mean,Piloted ships under way,"river, mean",ships,E,12.4567,,1,13.375261685482275,0.28496562782824814,-0.06867616552723581,-3.2234122145983966,0.15,agrees
+pilots.river.p95,Piloted ships under way,"river, 95th percentile",ships,E,18.0,,1,19.893333333333327,0.5520495721932319,-0.09517426273458418,-3.4296436927055725,0.15,agrees
+pilots.sea.mean,Piloted ships under way,"sea, mean",ships,E,12.8152,,1,11.200753367003369,0.30838297470442266,0.14413732541890248,5.235200271817984,0.15,agrees
+pilots.sea.p95,Piloted ships under way,"sea, 95th percentile",ships,E,19.0,,1,16.666666666666668,0.44365008376579484,0.13999999999999993,5.259400186578373,0.15,agrees
+lockpass.Boudewijn-Van Cauwelaert.inland,Locks,Boudewijn-Van Cauwelaert: inland passing,a day,E,89.3529,,1,91.33333333333333,3.1917552517856973,-0.021683576642335656,-0.6204840838674351,0.25,agrees
+lockpass.Boudewijn-Van Cauwelaert.sea_going,Locks,Boudewijn-Van Cauwelaert: sea-going passing,a day,E,9.6471,,1,9.866666666666667,0.8500233423498925,-0.022253378378378423,-0.2583066319798634,0.15,agrees
+lockpass.Hansweert.inland,Locks,Hansweert: inland passing,a day,E,102.3529,,1,98.66666666666667,4.887950847959038,0.03736047297297298,0.754146972421484,0.25,agrees
+lockpass.Hansweert.sea_going,Locks,Hansweert: sea-going passing,a day,E,0.1176,,1,0.4666666666666667,0.16523191974188067,-0.748,-2.1125861589695623,0.15,differs
+lockpass.Kallo.inland,Locks,Kallo: inland passing,a day,E,22.8824,,1,23.333333333333332,1.128280050792299,-0.019325714285714213,-0.3996643679170592,0.25,agrees
+lockpass.Kallo.sea_going,Locks,Kallo: sea-going passing,a day,E,5.7647,,1,5.466666666666667,0.6891448577190683,0.05451829268292688,0.43246834100999365,0.15,agrees
+lockpass.Kieldrecht.inland,Locks,Kieldrecht: inland passing,a day,E,25.4118,,1,25.4,2.137644453487017,0.0004645669291338945,0.005520094785057569,0.25,agrees
+lockpass.Kieldrecht.sea_going,Locks,Kieldrecht: sea-going passing,a day,E,10.1176,,1,10.0,0.4680252333449758,0.011759999999999948,0.2512685035366842,0.15,agrees
+lockpass.Kreekrak.inland,Locks,Kreekrak: inland passing,a day,E,164.6471,,1,173.8,5.473920854726483,-0.05266340621403922,-1.6720921333922651,0.25,agrees
+lockpass.Kreekrak.sea_going,Locks,Kreekrak: sea-going passing,a day,E,0.2353,,1,0.4,0.2138089935299395,-0.41175,-0.7703137145020852,0.15,agrees
+lockpass.Royers-Kattendijk.inland,Locks,Royers-Kattendijk: inland passing,a day,E,0.1765,,1,0.4,0.2894987457822984,-0.5587500000000001,-0.7720240700734189,0.25,agrees
+lockpass.Royers-Kattendijk.sea_going,Locks,Royers-Kattendijk: sea-going passing,a day,E,0.0,,1,0.0,0.0,,inf,0.15,differs
+lockpass.Terneuzen.inland,Locks,Terneuzen: inland passing,a day,E,122.6471,,1,130.06666666666666,8.003848280770152,-0.057044336237826766,-0.9269999138405379,0.25,agrees
+lockpass.Terneuzen.sea_going,Locks,Terneuzen: sea-going passing,a day,E,20.8235,,1,23.466666666666665,1.4987825747416486,-0.11263494318181815,-1.7635424318449122,0.15,agrees
+lockpass.Zandvliet-Berendrecht.inland,Locks,Zandvliet-Berendrecht: inland passing,a day,E,71.1176,,1,71.13333333333334,5.107293260078614,-0.00022118088097484583,-0.0030805619595656152,0.25,agrees
+lockpass.Zandvliet-Berendrecht.sea_going,Locks,Zandvliet-Berendrecht: sea-going passing,a day,E,36.6471,,1,37.13333333333333,0.9043106644167024,-0.013094254937163315,-0.5376839536078687,0.15,agrees
+locktime.Boudewijn-Van Cauwelaert.inland.median,Locks,"Boudewijn-Van Cauwelaert: inland, time to pass, median",h,C,1.0917,,1,1.0,0.002976325235502891,0.09169999999999989,30.809804958867645,0.2,agrees
+locktime.Boudewijn-Van Cauwelaert.inland.p90,Locks,"Boudewijn-Van Cauwelaert: inland, time to pass, 90th percentile",h,C,1.9229,,1,1.7425339162146884,0.053489090830552165,0.10350793296300446,3.3720162557388096,0.2,agrees
+locktime.Boudewijn-Van Cauwelaert.sea_going.median,Locks,"Boudewijn-Van Cauwelaert: sea-going, time to pass, median",h,C,1.3427,,1,1.3463072985499442,0.05097225445183903,-0.0026794020606064604,-0.07076984506056294,0.2,agrees
+locktime.Boudewijn-Van Cauwelaert.sea_going.p90,Locks,"Boudewijn-Van Cauwelaert: sea-going, time to pass, 90th percentile",h,C,1.9167,,1,1.9340867929918024,0.11772747068773305,-0.008989665331878434,-0.14768679638009086,0.2,agrees
+locktime.Hansweert.inland.median,Locks,"Hansweert: inland, time to pass, median",h,C,0.75,,1,0.5972450953964653,0.007323930451189962,0.25576585857458134,20.85695728838,0.2,differs
+locktime.Hansweert.inland.p90,Locks,"Hansweert: inland, time to pass, 90th percentile",h,C,1.1667,,1,1.5,0.057150462486651885,-0.22219999999999995,-5.831973802099078,0.2,differs
+locktime.Kallo.inland.median,Locks,"Kallo: inland, time to pass, median",h,C,0.9167,,1,0.8375113873382968,0.038206667444597345,0.0945522817467274,2.0726385722212717,0.2,agrees
+locktime.Kallo.inland.p90,Locks,"Kallo: inland, time to pass, 90th percentile",h,C,1.75,,1,1.810674777296602,0.18843454892192274,-0.03350948389925194,-0.32199391058453136,0.2,agrees
+locktime.Kallo.sea_going.median,Locks,"Kallo: sea-going, time to pass, median",h,C,1.1178,,1,1.25,0.04941136745693928,-0.10576000000000008,-2.675497700305683,0.2,agrees
+locktime.Kallo.sea_going.p90,Locks,"Kallo: sea-going, time to pass, 90th percentile",h,C,1.7414,,1,2.0192627100540994,0.5234545352972798,-0.13760602256981952,-0.5308249166210697,0.2,agrees
+locktime.Kieldrecht.inland.median,Locks,"Kieldrecht: inland, time to pass, median",h,C,1.0,,1,0.9166666666666666,0.026923897748319926,0.09090909090909095,3.095143731131331,0.2,agrees
+locktime.Kieldrecht.inland.p90,Locks,"Kieldrecht: inland, time to pass, 90th percentile",h,C,2.4083,,1,1.8634729907223193,0.13900631884923137,0.2923718304425196,3.9194405965717967,0.2,differs
+locktime.Kieldrecht.sea_going.median,Locks,"Kieldrecht: sea-going, time to pass, median",h,C,1.2739,,1,1.4166666666666667,0.029205913281085308,-0.10077647058823531,-4.888279482741839,0.2,agrees
+locktime.Kieldrecht.sea_going.p90,Locks,"Kieldrecht: sea-going, time to pass, 90th percentile",h,C,1.9667,,1,1.9315157108363032,0.06930447332493617,0.01821589592375753,0.5076770297168844,0.2,agrees
+locktime.Kreekrak.inland.median,Locks,"Kreekrak: inland, time to pass, median",h,C,0.6667,,1,0.7509062661617767,0.00325155163629468,-0.11213951721590132,-25.897256319673385,0.2,agrees
+locktime.Kreekrak.inland.p90,Locks,"Kreekrak: inland, time to pass, 90th percentile",h,C,1.361,,1,1.4440853486772236,0.033327131083833866,-0.057534929464750445,-2.4930243310839972,0.2,agrees
+locktime.Terneuzen.inland.median,Locks,"Terneuzen: inland, time to pass, median",h,C,0.8333,,1,0.8730790852063668,0.025592291921984454,-0.04556183498195275,-1.5543385222249464,0.2,agrees
+locktime.Terneuzen.inland.p90,Locks,"Terneuzen: inland, time to pass, 90th percentile",h,C,1.7612,,1,1.7904776129035023,0.042817022367432456,-0.016351845280000207,-0.6837844222855476,0.2,agrees
+locktime.Terneuzen.sea_going.median,Locks,"Terneuzen: sea-going, time to pass, median",h,C,0.9167,,1,1.0042331046854087,0.010774082245224482,-0.08716412979915637,-8.124414005119279,0.2,agrees
+locktime.Terneuzen.sea_going.p90,Locks,"Terneuzen: sea-going, time to pass, 90th percentile",h,C,1.6143,,1,1.3333333333333333,0.027204895766125833,0.2107250000000001,10.327797947916139,0.2,differs
+locktime.Zandvliet-Berendrecht.inland.median,Locks,"Zandvliet-Berendrecht: inland, time to pass, median",h,C,1.25,,1,1.1666666666666667,0.017929653024048375,0.07142857142857136,4.647793976914186,0.2,agrees
+locktime.Zandvliet-Berendrecht.inland.p90,Locks,"Zandvliet-Berendrecht: inland, time to pass, 90th percentile",h,C,2.586,,1,2.1694211399686294,0.0591324150728585,0.19202304815624427,7.044847728916423,0.2,agrees
+locktime.Zandvliet-Berendrecht.sea_going.median,Locks,"Zandvliet-Berendrecht: sea-going, time to pass, median",h,C,1.75,,1,1.75,0.014709061481149394,0.0,0.0,0.2,agrees
+locktime.Zandvliet-Berendrecht.sea_going.p90,Locks,"Zandvliet-Berendrecht: sea-going, time to pass, 90th percentile",h,C,2.8333,,1,2.25,0.04430143502348881,0.2592444444444444,13.166616379147353,0.2,differs
+lockwide.Boudewijn-Van Cauwelaert.inland.median,Locks,"Boudewijn-Van Cauwelaert: inland, time to pass with the approaches (3 km either side), median",h,E,1.5151,,1,1.5007182358253885,0.020843271131586252,0.009583254092132383,0.6899955426294374,0.2,agrees
+lockwide.Boudewijn-Van Cauwelaert.inland.p90,Locks,"Boudewijn-Van Cauwelaert: inland, time to pass with the approaches (3 km either side), 90th percentile",h,E,2.7783,,1,2.5712036968169363,0.07472368022770227,0.08054449495364455,2.771494960526412,0.2,agrees
+lockwide.Boudewijn-Van Cauwelaert.sea_going.median,Locks,"Boudewijn-Van Cauwelaert: sea-going, time to pass with the approaches (3 km either side), median",h,E,1.6667,,1,1.8761753515895332,0.04981933845928316,-0.11165019912028021,-4.204699581884959,0.2,agrees
+lockwide.Boudewijn-Van Cauwelaert.sea_going.p90,Locks,"Boudewijn-Van Cauwelaert: sea-going, time to pass with the approaches (3 km either side), 90th percentile",h,E,2.1667,,1,2.397118497850494,0.13896009124912626,-0.09612311533915038,-1.658163115605631,0.2,agrees
+lockwide.Hansweert.inland.median,Locks,"Hansweert: inland, time to pass with the approaches (3 km either side), median",h,E,1.1814,,1,0.9631358758730433,0.01617888780810677,0.22661820579480463,13.49067542316419,0.2,differs
+lockwide.Hansweert.inland.p90,Locks,"Hansweert: inland, time to pass with the approaches (3 km either side), 90th percentile",h,E,1.6667,,1,1.802053703232365,0.0659568934674099,-0.07511080440587276,-2.0521540072114637,0.2,agrees
+lockwide.Kallo.inland.median,Locks,"Kallo: inland, time to pass with the approaches (3 km either side), median",h,E,1.375,,1,1.4236087910391386,0.056185533954611164,-0.03414476740035967,-0.8651477990474679,0.2,agrees
+lockwide.Kallo.inland.p90,Locks,"Kallo: inland, time to pass with the approaches (3 km either side), 90th percentile",h,E,2.263,,1,3.049666666666671,0.4042974724546189,-0.25795168870914964,-1.9457620199566592,0.2,agrees
+lockwide.Kallo.sea_going.median,Locks,"Kallo: sea-going, time to pass with the approaches (3 km either side), median",h,E,1.8333,,1,1.503332510603089,0.061537002192192804,0.2194906895644387,5.362098861533002,0.2,differs
+lockwide.Kallo.sea_going.p90,Locks,"Kallo: sea-going, time to pass with the approaches (3 km either side), 90th percentile",h,E,2.3333,,1,1.9249999999999998,0.22628447465820592,0.21210389610389618,1.804365945196734,0.2,agrees
+lockwide.Kieldrecht.inland.median,Locks,"Kieldrecht: inland, time to pass with the approaches (3 km either side), median",h,E,1.5075,,1,1.676791293149851,0.5580725006241173,-0.10096145766110066,-0.3033500001532506,0.2,agrees
+lockwide.Kieldrecht.inland.p90,Locks,"Kieldrecht: inland, time to pass with the approaches (3 km either side), 90th percentile",h,E,2.5,,1,4.338322599360108,0.9486011423849708,-0.4237404105520544,-1.937929986820595,0.2,agrees
+lockwide.Terneuzen.inland.median,Locks,"Terneuzen: inland, time to pass with the approaches (3 km either side), median",h,E,1.5023,,1,1.3327777777777858,0.019261163985787158,0.1271946644435113,8.801244947984703,0.2,agrees
+lockwide.Terneuzen.inland.p90,Locks,"Terneuzen: inland, time to pass with the approaches (3 km either side), 90th percentile",h,E,2.6674,,1,2.4196804805816887,0.05808527356931062,0.10237695489396186,4.264756007780846,0.2,agrees
+lockwide.Terneuzen.sea_going.median,Locks,"Terneuzen: sea-going, time to pass with the approaches (3 km either side), median",h,E,1.3522,,1,1.4166666666666667,0.02260704664285658,-0.04550588235294118,-2.851618244749231,0.2,agrees
+lockwide.Terneuzen.sea_going.p90,Locks,"Terneuzen: sea-going, time to pass with the approaches (3 km either side), 90th percentile",h,E,2.0314,,1,1.9184157956980987,0.04911313014133143,0.05889453399792675,2.300488769027142,0.2,agrees
+lockwide.Zandvliet-Berendrecht.inland.median,Locks,"Zandvliet-Berendrecht: inland, time to pass with the approaches (3 km either side), median",h,E,2.0,,1,2.008197061382096,0.041897340055072764,-0.0040818013031322835,-0.19564634345094642,0.2,agrees
+lockwide.Zandvliet-Berendrecht.inland.p90,Locks,"Zandvliet-Berendrecht: inland, time to pass with the approaches (3 km either side), 90th percentile",h,E,3.7623,,1,3.7078937265607763,0.09269404517069457,0.014673094066719097,0.586944645031249,0.2,agrees
+lockwide.Zandvliet-Berendrecht.sea_going.median,Locks,"Zandvliet-Berendrecht: sea-going, time to pass with the approaches (3 km either side), median",h,E,2.1916,,1,2.136891338430981,0.027212110993460683,0.02560198573746353,2.010452683445482,0.2,agrees
+lockwide.Zandvliet-Berendrecht.sea_going.p90,Locks,"Zandvliet-Berendrecht: sea-going, time to pass with the approaches (3 km either side), 90th percentile",h,E,3.3333,,1,2.6666666666666665,0.03905522426597897,0.24998750000000003,17.068992583254428,0.2,differs
+rws.Hansweert,Locks,"Hansweert: commercial passages, Rijkswaterstaat's count",a day,C,101.8,,1,113.0,,-0.09911504424778764,inf,0.1,agrees
+rws.Kreekrak,Locks,"Kreekrak: commercial passages, Rijkswaterstaat's count",a day,C,170.2,,1,189.0,,-0.09947089947089953,inf,0.1,agrees
+rws.Terneuzen,Locks,"Terneuzen: commercial passages, Rijkswaterstaat's count",a day,C,145.3,,1,126.0,,0.15317460317460327,inf,0.1,differs
+stock.bulk_general.at_anchor,Ships in the area,bulk and general cargo ships at anchor,ships,C,5.8842,,1,5.619322530864197,0.36836080950658945,0.04713690443660419,0.7190707108353886,0.15,agrees
+stock.bulk_general.at_berth,Ships in the area,bulk and general cargo ships at a berth,ships,I,58.7326,,1,55.68548919753086,1.9092253813975304,0.05472001496943383,1.5959932400640335,0.15,agrees
+stock.bulk_general.in_area,Ships in the area,bulk and general cargo ships in the area,ships,E,79.9195,,1,77.35094675925926,2.2033195399920817,0.033206487423287724,1.165765198428718,0.15,agrees
+stock.container.at_anchor,Ships in the area,container ships at anchor,ships,E,1.9112,,1,2.0583503086419754,0.2192539129253839,-0.07148943890851107,-0.6711410833158237,0.15,agrees
+stock.container.at_berth,Ships in the area,container ships at a berth,ships,I,17.5482,,1,16.246666666666666,0.7155804577815742,0.08011079195732469,1.8188497452380386,0.15,agrees
+stock.container.in_area,Ships in the area,container ships in the area,ships,E,27.7736,,1,25.858094135802467,0.8615334442369188,0.07407761199018027,2.2233679690683874,0.15,agrees
+stock.inland_cargo.at_anchor,Ships in the area,inland cargo craft at anchor,ships,C,1.1387,,1,1.074882716049383,0.12976647805094046,0.05937139280197068,0.4917855898467495,0.15,agrees
+stock.inland_cargo.at_berth,Ships in the area,inland cargo craft at a berth,ships,C,154.6291,,1,161.02144367283952,3.375071991830002,-0.03969871047627283,-1.8939873544367063,0.15,agrees
+stock.inland_cargo.in_area,Ships in the area,inland cargo craft in the area,ships,E,200.1771,,1,220.0607916666667,3.3843514697813357,-0.09035544912873518,-5.875185199943606,0.15,agrees
+stock.inland_tanker.at_anchor,Ships in the area,inland tankers at anchor,ships,C,0.5966,,1,0.8681874999999999,0.16138604868847528,-0.31282125116982207,-1.6828437291023048,0.15,agrees
+stock.inland_tanker.at_berth,Ships in the area,inland tankers at a berth,ships,C,164.1583,,1,156.32607330246915,7.25417040489691,0.05010185781598042,1.07968606475576,0.15,agrees
+stock.inland_tanker.in_area,Ships in the area,inland tankers in the area,ships,E,195.3597,,1,197.01313503086422,6.969913117159693,-0.008392511649566857,-0.2372246257695113,0.15,agrees
+stock.tanker.at_anchor,Ships in the area,tankers at anchor,ships,C,12.1244,,1,9.64106790123457,0.379171212578353,0.25757853011775095,6.549368771639719,0.15,differs
+stock.tanker.at_berth,Ships in the area,tankers at a berth,ships,I,45.4375,,1,42.36960339506173,0.9663189285811046,0.07240796134749375,3.1748282209922336,0.15,agrees
+stock.tanker.in_area,Ships in the area,tankers in the area,ships,E,71.2861,,1,67.3731674382716,1.0646643538774012,0.05807850084105819,3.675273383088202,0.15,agrees
+container.anchoring_share,Container ships,share that anchors before berthing,,C,0.1222,,1,0.12080536912751678,0.026698846456930426,0.01154444444444442,0.05223562279115634,0.5,agrees
+container.at_terminals,Container ships,at the four terminals,ships,E,13.6951,,1,12.422935185185189,0.4119469661959206,0.10240452806450404,3.088176195500306,0.15,agrees
+container.delay.mean,Container ships,"berthing against the schedule, mean",h,C,29.6859,,1,28.856363636363636,4.371146413384964,0.028747085879906785,0.18977546967912737,0.15,agrees
+container.delay.sd,Container ships,"berthing against the schedule, standard deviation",h,I,30.8948,,1,32.417289417819205,3.9161477244025047,-0.04696535229075383,-0.3887722131451246,0.15,agrees
+container.late_over_12h_share,Container ships,share berthing over 12 h after their planned time,,E,0.05,,1,,,,,,
+container.sea_to_berth.median,Container ships,"3.10°E to the berth, median",h,E,5.0833,,1,4.916666666666667,0.0623622806706391,0.03389152542372883,2.672021156721203,0.1,agrees
+container.sea_to_berth.p90,Container ships,"3.10°E to the berth, 90th percentile",h,E,5.9167,,1,5.824722222222227,4.808718907817155,0.01579092946730802,0.01912729347274839,0.25,agrees
+container.stay.median,Container ships,"time at the berth, median",h,I,23.4167,,1,24.91583333333333,1.2146490640365837,-0.060167898591926144,-1.234211080154573,0.1,agrees

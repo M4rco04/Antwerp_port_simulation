@@ -953,32 +953,34 @@ with C\_p = 0.15, C\_z = 0.2, and P\_b in kW for R in kN. On wide water the flow
 
 A ship's own error repeats from one year to the next (correlation 0.75): it is its engine against the fleet mean, while a ship's reported fuel an hour at sea changes by ±16 % from year to year. One k for all types, because the types' own values of 2024 (0.95, 0.86, 0.87) did not hold on 2025. MRV also shows what the model leaves out: 5 % of these ships run (partly) on LNG, 6–9 % of their fuel, for which the model's CO₂ is 14 % too high; and their CH₄ and N₂O add 2 % to the CO₂ as CO₂-equivalent (9 % on the LNG ships). It cannot check the berth (no hours at berth), the inland craft (not reported), NOₓ, SOₓ or PM.
 
-2. *The simulation's activity: the same method on the AIS tracks.* The fuel is computed the same way from the AIS fixes of the days the runs share with the record (26 October to 4 November, 7.85 observed days): each fix with its speed through the water (speed over ground less the model's current there), its depth and tide, its draught; a moving fix stands for the time to the next one when that is within 15 minutes, else for one snapshot (as validate.py counts ships under way), a fix lying still for the time to the next (at most 6 h), and what lies between a moving fix and a still one is lying still. Against the mean of three runs (`0042`–`0044`, seeds 1–3, the same days):
+2. *The simulation's activity: the same method on the AIS tracks.* The fuel is computed the same way from the AIS fixes of the days the runs share with the record (26 October to 4 November, 7.85 observed days): each fix with its speed through the water (speed over ground less the model's current there), its depth and tide, its draught; a moving fix stands for the time to the next one when that is within 15 minutes, else for one snapshot (as validate.py counts ships under way), a fix lying still for the time to the next (at most 6 h), and what lies between a moving fix and a still one is lying still. Against the mean of three runs (`0042`–`0044`, seeds 1–3, the same days, started on 21 October with 2 days of warm-up) and, since 30 November 2026, one run with the port settled (`val_x1.0_std_seed401`, the validation run of §19: seed 401, 11 days of warm-up, the code of that date). The model's side is its fuel summed from 26 October 01:00 to 4 November 00:00, which gives the three runs' figures back exactly (`results/analysis/fuel_vs_ais_tracks.py`); the AIS side was not computed again, as nothing in it depends on the model's code:
 
-| | AIS, t a day | Model, t a day (± sd of the seeds) | Model / AIS |
-| --- | --- | --- | --- |
-| Fuel | 1,623 | 1,588 ± 77 | 0.98 |
-| CO₂ | 5,199 | 5,086 ± 247 | 0.98 |
-| NOₓ | 57.5 | 65.7 ± 2.7 | 1.14 |
-| SOₓ | 2.86 | 2.82 ± 0.15 | 0.99 |
-| PM₁₀ | 1.23 | 1.35 ± 0.05 | 1.10 |
-| Sailing | 708 | 817 ± 27 | 1.15 |
-| Manoeuvring | 75 | 112 ± 6 | 1.49 |
-| Waiting | 107 | 93 ± 18 | 0.87 |
-| At berth | 733 | 567 ± 37 | 0.77 |
-| Container ships | 488 | 671 ± 29 | 1.37 |
-| Bulk / general cargo | 246 | 222 ± 10 | 0.90 |
-| Tankers | 679 | 536 ± 69 | 0.79 |
-| Inland cargo | 86 | 81 ± 2 | 0.94 |
-| Inland tankers | 72 | 62 ± 1 | 0.86 |
-| Passenger ships | 52 | 16 ± 3 | 0.30 |
+| | AIS, t a day | Model, `0042`–`0044`, t a day (± sd of the seeds) | Model / AIS | Model, port settled, t a day (one seed) | Model / AIS |
+| --- | --- | --- | --- | --- | --- |
+| Fuel | 1,623 | 1,588 ± 77 | 0.98 | 1,701 | 1.05 |
+| CO₂ | 5,199 | 5,086 ± 247 | 0.98 | 5,448 | 1.05 |
+| NOₓ | 57.5 | 65.7 ± 2.7 | 1.14 | 66.2 | 1.15 |
+| SOₓ | 2.86 | 2.82 ± 0.15 | 0.99 | 3.06 | 1.07 |
+| PM₁₀ | 1.23 | 1.35 ± 0.05 | 1.10 | 1.36 | 1.11 |
+| Sailing | 708 | 817 ± 27 | 1.15 | 829 | 1.17 |
+| Manoeuvring | 75 | 112 ± 6 | 1.49 | 92 | 1.23 |
+| Waiting | 107 | 93 ± 18 | 0.87 | 92 | 0.86 |
+| At berth | 733 | 567 ± 37 | 0.77 | 688 | 0.94 |
+| Container ships | 488 | 671 ± 29 | 1.37 | 636 | 1.30 |
+| Bulk / general cargo | 246 | 222 ± 10 | 0.90 | 260 | 1.06 |
+| Tankers | 679 | 536 ± 69 | 0.79 | 653 | 0.96 |
+| Inland cargo | 86 | 81 ± 2 | 0.94 | 76 | 0.88 |
+| Inland tankers | 72 | 62 ± 1 | 0.86 | 60 | 0.83 |
+| Passenger ships | 52 | 16 ± 3 | 0.30 | 16 | 0.31 |
+
+**The port settled (30 November 2026).** The first three runs were still filling the port on the days measured: their ships at a berth rose by a quarter to a third from the first of those days to the last, where in the settled run they stay level (307 on the first day, 313 on the last), and the fuel at berth rose with them. Settled, the berth comes to 0.94 of the AIS, the tankers to 0.96 and the bulk carriers to 1.06, and the area's fuel to 1.05, one seed where the three above spread by about 5 %. Manoeuvring fell from 112 to 92 t a day, as the fix of 27 November led to expect (a ship waiting for its quay, the tide, tugs or boatmen before it (un)moors is at standby, no longer at 20 % MCR).
 
 The area's fuel and CO₂ agree; the split does not, and the totals agree partly because the parts err both ways:
 
-- *Container ships* +37 % with as many in the area (0.99): they sail faster than real ones while they move, on the river a median of 14.6 kn over the ground against 12.3 kn, at sea 14.1 against 12.6 kn, which the cube of the speed makes some 65 % more power on the river. Their sailing times agree (§19) because the sailing factors (§7) were set on them, and the model's ships lose time standing behind others and on a longer path, which the faster sailing makes up. The fix belongs in the movement (a speed nearer the AIS's, with less time lost), not here.
-- *At berth* −23 %, *tankers* −21 % and *bulk carriers* −10 %: there are fewer of them in the area than the AIS shows (0.86 of the AIS's tankers and bulk carriers in this measure), and the tankers' boilers at berth make the difference large.
-- *Inland craft* within 6–14 %, as many fewer as there are fewer craft (fuel per craft within 5 %). *Passenger ships*: the AIS has 27 in the area and the model 7: ferries and harbour boats the model leaves out (§2.1), not their fuel.
-- *NOₓ* +14 %: sailing and manoeuvring, where the factors are highest, are high.
+- *Container ships* +37 % (+30 % with the port settled) with as many in the area (0.99): they sail faster than real ones while they move, on the river a median of 14.6 kn over the ground against 12.3 kn, at sea 14.1 against 12.6 kn, which the cube of the speed makes some 65 % more power on the river. Their sailing times agree (§19) because the sailing factors (§7) were set on them, and the model's ships lose time standing behind others and on a longer path, which the faster sailing makes up. The fix belongs in the movement (a speed nearer the AIS's, with less time lost), not here.
+- *At berth* −23 %, *tankers* −21 % and *bulk carriers* −10 % in the first runs: there were fewer of them in the area than the AIS shows (0.86 of the AIS's tankers and bulk carriers in this measure), the port still filling (above), and the tankers' boilers at berth made the difference large. With the port settled: −6 %, −4 % and +6 %.
+- *Inland craft* within 6–14 % (12 and 17 % with the port settled), as many fewer as there are fewer craft (fuel per craft within 5 %, first runs). *Passenger ships*: the AIS has 27 in the area and the model 7: ferries and harbour boats the model leaves out (§2.1), not their fuel.
+- *NOₓ* +14 % (+15 % settled): sailing and manoeuvring, where the factors are highest, are high.
 
 For comparing strategies the totals and their differences on the same seeds are sound; a strategy that changes how container ships sail, or moves time between berth and sailing, carries the errors of that part.
 
@@ -1037,6 +1039,10 @@ py src/sim/replicate.py --start "2026-10-15 01:00" --days 28 --warmup 11 --reps 
 py src/sim/validate.py compare results/replications/<id>_validation
 # with the days held out (fifth round); two workers on a machine with 16 GB
 py src/sim/replicate.py --start "2026-10-15 01:00" --days 31.72 --warmup 11 --measure-until 28 --holdout 28.9583 31.7188 --reps 5 --seed 401 --workers 2 --containers replay --label validation
+# scored as in the table of scores below: the fitted days against the record with the lock times with their approaches
+# (the default observed.json lacks those 22 numbers), then the days held out
+py src/sim/validate.py compare results/replications/validation --observed results/validation/observed_insample_wide.json
+py src/sim/validate.py compare results/replications/validation --prefix h. --observed results/validation/observed_holdout.json --name validation_holdout
 # one constant changed for a run, without editing the code
 py src/sim/replicate.py ... --set locks.BUNDLE_HOLD_MIN=0 --label no-blind-hold
 ```
@@ -1263,6 +1269,7 @@ Scores, five seeds each (a number agrees as in Method; the mean difference is th
 | `0029_baseline` | A random stream per ship (§1), positions on disk (§17): the baseline | 125 of 135 | 8.9 % | 98 of 121 | 18.3 % | — |
 | `0030_weekday` | Day-of-week factor on the arrivals (§2.1) | 126 of 135 | 9.1 % | 95 of 121 | 18.7 % | — |
 | `0031_stay-week` | Day-of-week factor on the stays (§2.1): the new baseline | 126 of 135 | 9.2 % | 96 of 121 | 18.4 % | — |
+| `val_x1.0_std_seed401` | The code of 30 November 2026 (pilots `standard`, §13.1; the fixes of 27–29 November), **seed 401 alone**: `0031`'s seed 401 alone has 118 of 133, 9.1 %, 79 of 121, 23.4 % | 117 of 133 | 9.6 % | 78 of 121 | 23.2 % | 0 |
 
 Up to `0024` the fitted days went from 127 of 133 agreeing to 122 of 135, and the held-out days from 97 of 122 to 98: what was taken out had been fitted to the fitted days. In `0024` emergent 76 of 85 agree, calibrated 35 of 39, input 11 of 11; 98 of 135 lie within 10 %. In `0028` emergent 81 of 85, calibrated 34 of 39, input 11 of 11; 97 within 10 %. The Vlissingen share changes one draw of each inland call there, which shifts the later draws of a seed, so `0028` and `0024` are not paired seed by seed as other pairs of runs are: the moves elsewhere (Terneuzen's sea-going 90th percentile now differs, the sailing-time 90th percentiles to km 8 now agree) are within what another set of draws gives. A run with `--set locks.BUNDLE_HOLD_MIN=0` (four of five seeds before it was stopped for lack of memory; not kept) tested the lockage without the wait for a second craft: see Hansweert below.
 
@@ -1297,6 +1304,8 @@ Nothing calibrated fails on the days held out. Where it is not shown, the cause 
 The factor is kept because the data carry it.
 
 **The day-of-week factor on the stays** (`0031_stay-week`, 18 November 2026) makes the craft in port lie still at weekends as well (§2.1). The fitted days do not move (126 of 135; nothing moved seed by seed). On the days held out the inland passages fall where the record has a weekend dip, all moves significant seed by seed: record / `0030` / `0031`, Zandvliet–Berendrecht 53 / 78.5 / 71.4, Terneuzen 104 / 116 / 110, Hansweert 88 / 100 / 97, Kieldrecht 23 / 27 / 25, Boudewijn–Van Cauwelaert 84 / 97 / 91; the inland flows on the river and the craft under way in the docks and on the river come nearer the record too. Kallo moves little (23 to 20.5, against 12), as expected of a drop that is not the week, and Kreekrak, with no weekend dip in the AIS, goes the other way (161 to 155, against 175). Zandvliet–Berendrecht is still a third over: its weekend dip in the AIS is about 45 %, the model's stays still run out at half speed through the weekend, and the Friday held out was low too (68 against about 80). With three days held out nothing more is fitted to them.
+
+**After the pilots and the fixes** (`val_x1.0_std_seed401`, 30 November 2026; one seed, for lack of time). Between `0031` and this run came, among other things, the VTS interface for strategies (docs/VTS_API.md), the fuel and exhaust module (§17.1), pilots on duty as a roster with pilots called in (§13.1, `standard`), and the fixes of 27 to 29 November: the wait before (un)mooring, ships stuck off Terneuzen, the Terneuzen canal jam, the quay check on arrival. Against `0031`'s own seed 401 the score does not move: 117 of 133 fitted numbers agree against 118, 78 of 121 on the days held out against 79. With one seed the model has no interval of its own, so fewer numbers agree than with five; Kieldrecht's sea-going times with the approaches had too few passages in one seed to be scored. What moved are lock 90th percentiles, which one seed cannot tell from noise: Zandvliet–Berendrecht sea-going 2.69 to 2.83 h (record 2.25) and Kieldrecht inland 1.92 to 2.41 h (record 1.86), both a little beyond the range of `0031`'s five seeds, and Terneuzen sea-going 1.77 to 1.61 h (record 1.33). The paired table is `validation_vs_0031_seed401.csv` in the run's folder (`results/analysis/validation_vs_0031.py`). The same run settles the port for the fuel check (§17.1).
 
 **What the model does not reproduce, and why.** The numbers in the list below are those of the fourth round, except where the fifth round is named. Added by the fifth round:
 

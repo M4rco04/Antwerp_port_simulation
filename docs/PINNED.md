@@ -79,17 +79,22 @@ the canal scaling per canal and Rijkswaterstaat's lock counts. Re-fit and re-val
 ## Fuel and emissions
 
 - **Validation (21 November 2026).** MODEL.md §17.1: main engine factor 1.19 set on MRV 2024, holds on MRV 2025
-  (1.03); the area's fuel 0.98 of the same method on the AIS tracks (runs `0042`-`0044`). Open: container ships
-  sail faster than the AIS's while they move (river 14.6 against 12.3 kn), +37 % fuel; fewer tankers and bulk
-  carriers in the area, berth fuel -23 %; LNG ships and CH4 not modelled. The AIS-track comparison is a scratch
-  script: build it into validate.py. Decided (21 November 2026): the fuel method is accepted as validated; the
-  movement model is not to be changed for the container ships' speed, and the emission module must not make up
+  (1.03); the area's fuel 0.98 of the same method on the AIS tracks (runs `0042`-`0044`), 1.05 with the port
+  settled (30 November 2026, below). Open: container ships sail faster than the AIS's while they move (river 14.6
+  against 12.3 kn), +37 % fuel (+30 % settled); LNG ships and CH4 not modelled. The berth fuel at -23 % and the
+  fewer tankers and bulk carriers were those runs' short warm-up (-6 % settled). The AIS side of the AIS-track
+  comparison is a scratch script: build it into validate.py (the model's side:
+  results/analysis/fuel_vs_ais_tracks.py). Decided (21 November 2026): the fuel method is accepted as validated;
+  the movement model is not to be changed for the container ships' speed, and the emission module must not make up
   for it (a factor there would hide a movement error behind a fuel one).
 - **Validation, next.** The yearly totals of the Flemish (VMM, EMMOSS: on request) and Dutch (Emissieregistratie)
   inventories for the Scheldt and the ports; berth fuel from a source with hours at berth.
-- **Rerun the AIS-track comparison after the fixes of 27 November 2026** (MODEL.md §9 and §17.1): the wait before
-  (un)mooring at standby and no ships stuck off Terneuzen each lower the area's fuel by about 1 % at normal
-  traffic, so the 0.98 above is likely 0.96–0.97 now.
+- **The AIS-track comparison after the fixes of 27 November 2026: rerun 30 November, one seed** (MODEL.md §17.1,
+  run `val_x1.0_std_seed401`). The area's fuel is 1.05 of the AIS, not the 0.96–0.97 expected: runs `0042`-`0044`
+  began with 2 days of warm-up and their port was still filling on the days measured (ships at a berth up a quarter
+  to a third), so their berth fuel and their 0.98 were low; settled, the berth is 0.94 of the AIS. Manoeuvring fell
+  from 112 to 92 t a day, as the fix led to expect. Open: more seeds (the seeds spread by about 5 %). The same run
+  validates the code of that date against the AIS record (MODEL.md §19: unchanged seed by seed).
 - **Not counted.** Tugs (EMEP Table 3-17 gives their power from GT; the tug list has no GT), pilot boats, and the
   container ships' time slowed at sea before the area (the fuel the virtual arrival saves).
 - **Shallow water for sea-going ships.** Bolt's term is for inland hulls; the river leg of deep ships is likely low.
