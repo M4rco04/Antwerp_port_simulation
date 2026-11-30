@@ -1,0 +1,56 @@
+{
+  "id": "x1.5-baseline-S1-seeds2-5",
+  "folder": "x1.5-baseline-S1-seeds2-5",
+  "label": "x1.5-baseline-S1-seeds2-5",
+  "created": "2026-11-27 14:13:21",
+  "state": "done",
+  "settings": {
+    "label": "x1.5-baseline-S1-seeds2-5",
+    "scenario": "custom",
+    "containers": "nhpp",
+    "container_rate": 1.5,
+    "background_rate": 1.5,
+    "days": 60.0,
+    "warmup": 15.0,
+    "reps": 4,
+    "seed": 2,
+    "workers": 2,
+    "start": "2026-10-21 00:00",
+    "weather": "bootstrap",
+    "strategies": [
+      "baseline",
+      "local_lookahead"
+    ],
+    "options": {},
+    "no_validation": true
+  },
+  "items": [
+    {
+      "n": 1,
+      "strategy": "baseline",
+      "options": {},
+      "state": "done",
+      "replication": "203",
+      "started": null,
+      "finished": "2026-11-27 14:13:21",
+      "returncode": 0,
+      "log": "01_baseline.log",
+      "note": "baseline taken from branch marek (results/replications/203)"
+    },
+    {
+      "n": 2,
+      "strategy": "local_lookahead",
+      "options": {},
+      "state": "done",
+      "replication": "x1.5-baseline-S1-seeds2-5-local_lookahead",
+      "started": "2026-11-27 14:13:21",
+      "finished": "2026-11-27 22:10:00",
+      "returncode": 0,
+      "log": "02_local-lookahead.log",
+      "resume": true,
+      "note": "seeds 3-5 run by hand outside Claude Code (--resume), finished 22:10"
+    }
+  ],
+  "started": "2026-11-27 14:13:21",
+  "finished": "2026-11-27 22:10:00"
+}

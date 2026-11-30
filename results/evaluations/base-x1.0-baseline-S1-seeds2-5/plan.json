@@ -1,0 +1,56 @@
+{
+  "id": "base-x1.0-baseline-S1-seeds2-5",
+  "folder": "base-x1.0-baseline-S1-seeds2-5",
+  "label": "base-x1.0-baseline-S1-seeds2-5",
+  "created": "2026-11-27 03:36:16",
+  "state": "done",
+  "settings": {
+    "label": "base-x1.0-baseline-S1-seeds2-5",
+    "scenario": "base",
+    "containers": "nhpp",
+    "container_rate": 1.0,
+    "background_rate": 1.0,
+    "days": 60.0,
+    "warmup": 15.0,
+    "reps": 4,
+    "seed": 2,
+    "workers": 2,
+    "start": "2026-10-21 00:00",
+    "weather": "bootstrap",
+    "strategies": [
+      "baseline",
+      "local_lookahead"
+    ],
+    "options": {},
+    "no_validation": true
+  },
+  "items": [
+    {
+      "n": 1,
+      "strategy": "baseline",
+      "options": {},
+      "state": "done",
+      "replication": "201",
+      "started": "2026-11-27 03:36:16",
+      "finished": "2026-11-27 13:44:41",
+      "returncode": 0,
+      "log": "01_baseline.log",
+      "resume": true,
+      "note": "baseline taken from branch marek (results/replications/201)"
+    },
+    {
+      "n": 2,
+      "strategy": "local_lookahead",
+      "options": {},
+      "state": "done",
+      "replication": "base-x1.0-baseline-S1-seeds2-5-local_lookahead",
+      "started": "2026-11-27 13:44:41",
+      "finished": "2026-11-27 15:55:51",
+      "returncode": 0,
+      "log": "02_local-lookahead.log",
+      "resume": true
+    }
+  ],
+  "started": "2026-11-27 03:36:16",
+  "finished": "2026-11-27 15:55:51"
+}
