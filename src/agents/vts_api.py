@@ -205,7 +205,8 @@ class ShipView:
     waiting = property(lambda self: bool(getattr(self._s, "vts_req", False)))     # in the VTS queue now
     request_t = property(lambda self: self._s.request_t)                           # when it asked (this voyage)
     request_kind = property(lambda self: getattr(self._s, "vts_kind", None))       # go / unmoor / hop / resume
-    wait_reason = property(lambda self: self._s.times.get("vts_wait_reason"))      # the last check it failed
+    wait_reason = property(lambda self: self._s.times.get("vts_wait_reason"))      # the last check it failed, or
+                                                                                   # "strategy": held on purpose
     at_station = property(lambda self: bool(getattr(self._s, "at_station", False)))  # an arrival off the station
 
     @property
@@ -383,6 +384,14 @@ class View:
         lock_of = self._sim.lock_of_node
         return [(lock_of[n].name, i) for i, n in enumerate(route) if n in lock_of]
 
+    def lock_side(self, route, i):
+        """The side ("a" or "b") a ship sailing the route comes to the lock at route[i] from (an index of
+        route_locks), as the engine will queue it there; None if route[i] is not a lock."""
+        lock = self._sim.lock_of_node.get(route[i]) if 0 <= i < len(route) else None
+        if lock is None:
+            return None
+        return (lock.side_of(route[i - 1]) if i > 0 else None) or "a"
+
     def pilot_zones(self, route):
         """The pilot stretches of a route: [(zone, index in the route where it starts)], the first at 0 (MODEL.md §13.1)."""
         return list(self._sim.pilot_stretches(route))
@@ -436,6 +445,13 @@ class Control:
     def recheck(self, ship, at):
         """Call on_request for this waiting ship again at minute `at` (the next step at the earliest)."""
         return self._vts.c_recheck(ship, at)
+
+    def hold(self, ship, why=None):
+        """Say that a waiting pilot ship is held on purpose this round (it may well pass the checks): its wait is
+        counted as the strategy's ("strategy" in summary.json "waiting", ShipView.wait_reason), not as a wait for a
+        pilot or the tide, and a change is noted with `why`. Bookkeeping only: the ship stays in the queue either way.
+        A ship whose check() passed and that is not cleared counts as held without it."""
+        return self._vts.c_hold(ship, why)
 
     def plan_start(self, ship, at):
         """Say when a waiting ship held on purpose is to start (minute `at`, None: no plan): the engine calls its

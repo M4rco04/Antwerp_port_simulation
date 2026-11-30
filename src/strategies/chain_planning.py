@@ -111,7 +111,7 @@ class ChainPlanning(LocalLookahead):
             return None
         free = now
         for i, a, b, arrived, leaves in terminal["ships"]:
-            if i != ship.id and arrived and a - QUAY_GAP_M < mine[1] and b + QUAY_GAP_M > mine[0]:
+            if i != ship.id and arrived and a - QUAY_GAP_M < mine[1] - 1e-3 and b + QUAY_GAP_M > mine[0] + 1e-3:
                 free = max(free, leaves if leaves is not None else now + CLEARING_MIN)
         return free
 

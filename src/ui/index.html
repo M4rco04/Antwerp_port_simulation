@@ -342,7 +342,8 @@ async function showCompare(id) {
     }).join("");
     return `<tr><td>${esc(r.label)} <span class="small">${esc(r.unit)}</span></td><td class="n">${fmt(r.baseline, r.unit)}</td>${cells}</tr>`;
   }).join("");
-  card.innerHTML = `<h2>Comparison ${esc(id)} · ${esc(c.label)}</h2>
+  const codeNote = c.mixed_code ? `<p class="bad">The sets were not all made with the same code (${Object.entries(c.codes || {}).map(([s, v]) => `${esc(s)}: ${esc(v.join(", ") || "not recorded")}`).join("; ")}): their differences may come from the code, not the strategies.</p>` : "";
+  card.innerHTML = `<h2>Comparison ${esc(id)} · ${esc(c.label)}</h2>${codeNote}
     <p class="small">Means over the seeds; in brackets the change against the baseline on the same seeds. * the 95 % interval of the paired difference excludes 0 (green: lower, red: higher; pilot and boat use not coloured). Hover a cell for the interval.</p>
     <div class="cmp-wrap"><table class="cmp">${head}${rows}</table></div>`;
   card.scrollIntoView({ behavior: "smooth", block: "start" });

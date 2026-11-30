@@ -52,6 +52,12 @@ METRICS = [
     ("pilots.sea.on_call_paid_h", "Sea pilots called in", "pilot-hours"),
     ("pilots.dock.on_call_paid_h", "Dock pilots called in", "pilot-hours"),
     ("pilots.ship_hours_waiting_for_pilot", "Ships waiting for a pilot", "ship-hours"),
+    ("waiting.total_less_stays_per_day", "All ships waiting (clearance, anchor, pilot, lock queue; planned anchor "
+     "stays left out)", "ship-hours/day"),
+    ("waiting.pilot_ships_less_stays_per_day", "Pilot ships waiting (planned anchor stays left out)", "ship-hours/day"),
+    ("waiting.clearance_by_reason_ship_hours.strategy", "Pilot ships held by the strategy", "ship-hours"),
+    ("jam.flag", "Seeds with a ship stuck 6 h or more (look first)", "share"),
+    ("jam.longest_stuck_h", "Longest a ship was stuck under way", "h"),
     ("silent.anchorage_full", "Anchorage full (hidden shortage)", "events"),
     ("removed_infeasible", "Ships removed (infeasible)", "ships"),
 ]
@@ -313,4 +319,8 @@ def compare(eid):
             row["strategies"][name] = cell
         rows.append(row)
     names = [it["strategy"] for it in plan["items"] if it["strategy"] in reps and it["strategy"] != "baseline"]
-    return {"id": eid, "label": plan["label"], "strategies": names, "has_baseline": base is not None, "rows": rows}
+    # the code each set was made with (replications.csv "code", provenance.py): sets of different code do not compare
+    codes = {name: sorted({str(c) for c in df["code"].dropna()}) for name, df in reps.items() if "code" in df.columns}
+    mixed = len({c for v in codes.values() for c in v}) > 1 or len(codes) < len(reps) and bool(codes)
+    return {"id": eid, "label": plan["label"], "strategies": names, "has_baseline": base is not None, "rows": rows,
+            "codes": codes, "mixed_code": mixed}

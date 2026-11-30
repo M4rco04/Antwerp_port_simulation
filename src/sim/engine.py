@@ -262,6 +262,24 @@ NORTH_SOURCES = ("sea_north", "anchorage_other")   # in the part of the sea mesh
 TIDAL_BERTH_MARGIN_M = 1.0             # tidal berths: mean tide above LAT counted on when choosing one
 MOVING = (State.TO_STATION, State.TO_ANCHORAGE, State.SAILING)
 PILOT_ZONE = {"sea": "sea", "river": "river", "dock": "dock", "canal": "dock"}
+# waiting (summary.json "waiting", MODEL.md §9): the states a ship is kept in from going on, and the reasons a pilot
+# ship waits for clearance (the checks of vts.VTS._check; "strategy": held on purpose, Control.hold, or the checks
+# passed and it was not cleared; "anchor_stay": lying out the anchor stay it entered the area with, so not to be
+# cleared yet (ShipView.ready); "unchecked": not checked yet). Every strategy is judged on the whole wait: a ship held
+# by its strategy is not waiting for a pilot, but it is waiting
+WAITING_STATES = (State.WAIT_CLEARANCE, State.TO_ANCHORAGE, State.ANCHORED, State.WAIT_PILOT, State.LOCK_QUEUE)
+CLEARANCE_REASONS = ("pilot", "tide", "weather", "destination", "no_route", "strategy", "anchor_stay", "unchecked",
+                     "other")
+STUCK_FLAG_H = 6.0     # a ship stuck under way this long (blocked, or waiting for room on the mesh) flags a jam
+
+
+def planned_stay(s, now):
+    """Lying out, or sailing to, an anchor stay of its own: one it entered the area with (the AIS anchor stays, before it
+    asks), or an inland craft's stop on its way. Input, the same for every strategy, not a wait the port causes: kept
+    apart in summary.json "waiting"."""
+    if s.state == State.ANCHORED:
+        return getattr(s, "anchor_until", 0.0) > now
+    return s.state == State.TO_ANCHORAGE and getattr(s, "inland_anchor_h", None) is not None
 
 
 class Route(list):
@@ -434,6 +452,9 @@ class Simulation:
         self.destinations = self.graph.graph["destinations"]
         self.pilots = PilotPool(preset=pilots or SV.PILOT_DEFAULT_PRESET, base=pilot_base, on_call=pilot_on_call)
         self.pilot_alerts = []                         # pilots on board one ship too long (PilotPool.long_on_board)
+        self.stuck_worst = (0.0, None, None)           # the longest a ship was stuck under way: (minutes, ship, minute)
+        from provenance import code_version
+        self.code = code_version()                     # the code this run is made with (summary.json "code")
         self.pilot_boats = pilot_boats()
         self.boatmen = boatmen()
         self.tugs = TugPool(self.places)
@@ -2410,6 +2431,9 @@ class Simulation:
             if getattr(ship, "waiting_space", False) and ship.state in MOVING + (State.SAILING,):
                 if self.mover.place(ship):
                     ship.waiting_space = False
+                    ship.space_steps = 0
+                else:
+                    ship.space_steps = getattr(ship, "space_steps", 0) + 1         # (a jam, summary "jam")
         sailing = [s for s in self.ships if s.state in MOVING and not getattr(s, "waiting_space", False)]
         arrived = self.mover.step(sailing, DT_MIN, self.k, self.streams["movement"])              # 5 movement
         for ship in sailing:
@@ -2515,6 +2539,19 @@ class Simulation:
 
     def _record(self, now):
         states = pd.Series([s.state.value for s in self.ships]).value_counts().to_dict() if self.ships else {}
+        # pilot ships waiting for clearance, by the reason they wait (CLEARANCE_REASONS)
+        reasons = dict.fromkeys(CLEARANCE_REASONS, 0)
+        for s in self.vts.requests:
+            if s.needs_pilot:
+                r = s.times.get("vts_wait_reason") or ("anchor_stay" if getattr(s, "anchor_until", 0.0) > now
+                                                       else "unchecked")
+                reasons[r if r in reasons else "other"] += 1
+        # ships stuck under way: steps without moving, or waiting for room on the mesh (a jam: summary "jam")
+        stuck = [(getattr(s, "space_steps", 0) if getattr(s, "waiting_space", False) else s.blocked_steps, s.id)
+                 for s in self.ships if s.state in MOVING]
+        worst = max(stuck, default=(0, None))
+        if worst[0] * DT_MIN > self.stuck_worst[0]:
+            self.stuck_worst = (worst[0] * DT_MIN, worst[1], now)
         row = {"t": now, "time": self.times[self.k], "ships": len(self.ships), **{f"n_{k}": v for k, v in states.items()},
                "vts_requests": len(self.vts.requests),
                "lock_queue": sum(c.waiting() for _, l in self.locks.values() for c in l.chambers),
@@ -2525,8 +2562,12 @@ class Simulation:
                **{f"pilots_busy_{z}": self.pilots.busy(z, now) for z in self.pilots.sizes},
                **{f"pilots_on_duty_{z}": self.pilots.on_duty(z, now) for z in self.pilots.sizes},
                **{f"pilots_on_call_{z}": self.pilots.on_call_count(z) for z in self.pilots.sizes},
-               "n_wait_clearance_pilot": sum(1 for s in self.vts.requests
-                                             if s.needs_pilot and s.times.get("vts_wait_reason") == "pilot"),
+               "n_wait_clearance_pilot": reasons["pilot"],
+               **{f"n_clearance_{r}": n for r, n in reasons.items()},
+               "n_planned_stay": sum(1 for s in self.ships if planned_stay(s, now)),
+               "waiting_pilot_ships": sum(1 for s in self.ships if s.needs_pilot and s.state in WAITING_STATES
+                                          and not planned_stay(s, now)),
+               "stuck_1h": sum(1 for n, _ in stuck if n * DT_MIN >= 60.0), "stuck_max_min": worst[0] * DT_MIN,
                **{f"free_quay_{k}": round(T.free_quay_m()) for k, T in self.terminals.items()},
                **{k: round(v, 3) for k, v in self.emissions.step.items()}}   # fuel and emissions this step (kg)
         self.series.append(row)
@@ -2648,7 +2689,8 @@ class Simulation:
                "start": str(self.start), "warmup_min": self.warmup_min, "step_min": DT_MIN,
                "ships_generated": len(ships),
                "removed_infeasible": int((how == "infeasible").sum()),
-               "ships_finished_after_warmup": len(done), "still_in_area": int((~ships.finished).sum())}
+               "ships_finished_after_warmup": len(done), "still_in_area": int((~ships.finished).sum()),
+               "code": getattr(self, "code", None)}
         cols = [c for c in ships.columns if c.startswith("min_")]
         per = {}
         for cls, g in done.groupby("class"):
@@ -2660,6 +2702,8 @@ class Simulation:
                                    if c.endswith("_busy") or c.startswith("pilots_busy")}
         out["anchored_mean"] = round(float(ts.get("n_anchored", pd.Series([0])).fillna(0).mean()), 2)
         out["pilots"] = self.pilot_summary(ts)
+        out["waiting"] = self.waiting_summary(ts)
+        out["jam"] = self.jam_summary(ts)
         # release valves: how often a rule was given up to keep the model moving, in all and per 1,000 ships
         fired = pd.Series([e["event"] for s in self.done + self.ships for e in s.log if e["event"] in RELEASE_VALVES]
                           + [e["event"] for e in self.events if e.get("event") in RELEASE_VALVES], dtype=object).value_counts()
@@ -2744,6 +2788,41 @@ class Simulation:
         out["ship_hours_waiting_for_pilot"] = round(float(waiting.sum()) * DT_MIN / 60.0, 1)
         out["alerts"] = {"on_board_over_24h": len(self.pilot_alerts)}
         return out
+
+    def waiting_summary(self, ts):
+        """The time ships were kept from going on after the warm-up, in ship-hours, from the series (every ship in the
+        area, finished or not, so a strategy that leaves ships waiting at the end gains nothing by it): by state
+        (WAITING_STATES) and in all; the planned anchor stays among them (planned_stay: input, the same for every
+        strategy); the total less those, in all and a day, for every ship and for the pilot ships alone; and the pilot
+        ships' wait for clearance by its reason (CLEARANCE_REASONS: "strategy" is a ship held on purpose by the
+        strategy). The figures every strategy is compared on are those less the stays: a hold of the strategy's own is
+        not a wait for a pilot, but it is a wait."""
+        after = ts[ts.t >= self.warmup_min] if "t" in ts else ts
+        hours = lambda col: round(float(after[col].fillna(0).sum()) * DT_MIN / 60.0, 1) if col in after else 0.0
+        days = max(len(after) * DT_MIN / 1440.0, 1e-9)
+        by_state = {st.value: hours(f"n_{st.value}") for st in WAITING_STATES}
+        total, stays, pilot_ships = round(sum(by_state.values()), 1), hours("n_planned_stay"), hours("waiting_pilot_ships")
+        return {"ship_hours": {**by_state, "total": total},
+                "planned_stays_ship_hours": stays,
+                "total_less_stays_ship_hours": round(total - stays, 1),
+                "total_less_stays_per_day": round((total - stays) / days, 1),
+                "pilot_ships_less_stays_ship_hours": pilot_ships,
+                "pilot_ships_less_stays_per_day": round(pilot_ships / days, 1),
+                "clearance_by_reason_ship_hours": {r: hours(f"n_clearance_{r}") for r in CLEARANCE_REASONS}}
+
+    def jam_summary(self, ts):
+        """Ships stuck under way (not moving, or waiting for room on the mesh after a lock or a berth): after the warm-up
+        the ship-hours stuck for an hour or more and the most stuck at once; over the whole run the longest stuck, which
+        ship and the day that spell ended (or the run did); flag: someone was stuck for STUCK_FLAG_H or more, a jam to
+        look at before reading the run."""
+        after = ts[ts.t >= self.warmup_min] if "t" in ts else ts
+        col = after.get("stuck_1h", pd.Series(dtype=float)).fillna(0)
+        longest, ship, at = self.stuck_worst
+        return {"stuck_over_1h_ship_hours": round(float(col.sum()) * DT_MIN / 60.0, 1),
+                "stuck_over_1h_max_at_once": int(col.max()) if len(col) else 0,
+                "longest_stuck_h": round(longest / 60.0, 1), "longest_stuck_ship": ship,
+                "longest_stuck_until_day": None if at is None else round(at / 1440.0, 2),
+                "flag": bool(longest >= STUCK_FLAG_H * 60.0)}
 
     def emission_summary(self, ships):
         """Fuel and exhaust emissions (emissions.py): in the area after the warm-up (by the time they were emitted,

@@ -270,14 +270,13 @@ class VTS:
         if reason == "infeasible":
             return Result(False, reason, removed=True)
         if reason:
-            if ship.times.get("vts_wait_reason") != reason:
-                ship.note(now, "vts_hold", reason=reason, at=ship.at, target=ship.target, state=ship.state.value)
-                ship.times["vts_wait_reason"] = reason
+            self._wait_reason(ship, now, reason)
             return Result(False, reason, route=tuple(route) if route is not None else None)
         self.withdraw(ship)
         self.cleared += 1
         ship.clear_order = self.cleared
         ship.times.pop("vts_wait_reason", None)
+        ship.times.pop("vts_hold_why", None)
         ship.note(now, "vts_cleared")
         if not self.sim.clear(ship, route, now, book_ahead=book_ahead):
             return Result(False, "pilot_lost", route=tuple(route))   # lost a pilot this round: asked again
@@ -310,8 +309,35 @@ class VTS:
                 return Result(False, "destination" if ship.target is None else "no_route")
             return Result(True, route=tuple(route))
         reason, route = self._check(ship, now, quiet=True)
+        if reason != "infeasible":
+            # the reason it waits, as clear() records it: a ship checked and not cleared is held by the strategy
+            # (a strategy that only checks, as strategies 3 and 4 do, left the reasons of its waiting ships unset, and
+            # their waits for a pilot out of summary.json "pilots", 2026-11-29)
+            self._wait_reason(ship, now, reason or "strategy", quiet=reason is None)
         return Result(reason is None, reason, route=tuple(route) if route is not None else None,
                       removed=reason == "infeasible")
+
+    def _wait_reason(self, ship, now, reason, why=None, quiet=False):
+        """Record why a pilot ship waits (summary.json "waiting"), noting a change (vts_hold). quiet: its checks passed
+        and it is not cleared yet, so it is held by the strategy unless cleared this round (not noted: most are)."""
+        t = ship.times
+        if quiet:
+            if t.get("vts_wait_reason") != reason:
+                t["vts_wait_reason"], t["vts_hold_why"] = reason, None
+            return
+        if t.get("vts_wait_reason") != reason or t.get("vts_hold_why") != why:
+            ship.note(now, "vts_hold", reason=reason, at=ship.at, target=ship.target, state=ship.state.value,
+                      **({"why": why} if why is not None else {}))
+            t["vts_wait_reason"], t["vts_hold_why"] = reason, why
+
+    def c_hold(self, x, why=None):
+        ship = self._ship(x)
+        if ship is None or ship not in self.sim.ships or not getattr(ship, "vts_req", False):
+            return self._reject("clearance", ship, "not_waiting")
+        if not ship.needs_pilot:
+            return Result(True)                # (ships without a pilot are not counted by reason)
+        self._wait_reason(ship, self.sim.t, "strategy", why=None if why is None else str(why))
+        return Result(True)
 
     def c_recheck(self, x, at):
         ship = self._ship(x)

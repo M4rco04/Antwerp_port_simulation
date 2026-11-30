@@ -27,10 +27,23 @@ Locks and routing between rounds are as in strategy 1 (look-ahead lockages, earl
 waiting off the station), so strategies 1 and 3 use the same levers.
 
 A ship held for a later start is announced to the pilot dispatcher (Control.plan_start), so a pilot called in for it
-comes for then and not at once.
+comes for then and not at once. Each round's game is solved anew, so a ship put off may be put off again. Ships put
+off are recorded as held by the strategy (Control.hold, "deferred"; summary.json "waiting").
+
+On request (commit) the start is binding: in later rounds the ship may be given an earlier start but not a later one,
+and once the minute has come it starts now (only its speed is still chosen). In the screening runs (x1.5, standard
+pilots, seeds 2-5, 22.5 days; results/analysis/screen_fixes.py) it changed none of the waiting, delay or fuel figures
+beyond the spread of the seeds; the ships were held a quarter less (15 ship-hours in all against 20), and the
+deadlocks released by squeezing past rose in every seed (+40 to +192 a run, 133 without it), so it is off.
+
+A ship waiting to start meets the ships already sailing to its first lock at the side it will come from (View.lock_side),
+and waits there as the lock model says. Before 2026-11-29 it took the side whose chamber opened soonest and met only
+the other ships waiting to start, at either side: two ships from opposite sides were charged a lockage for each other,
+which one lockage serves, and a ship starting never met an inland craft sailing to its side.
 
 Options: those of local_lookahead, plus lam 0.5, iters 1000, starts [0, 15, 45], speeds [1.0, 0.85, 0.7],
-mover_horizon_min 120, max_movers_per_lock 12, measure_poa True, pilot_call_kg (strategies/_common.PILOT_CALL_KG).
+mover_horizon_min 120, max_movers_per_lock 12, measure_poa True, pilot_call_kg (strategies/_common.PILOT_CALL_KG),
+commit False (True: binding starts).
 """
 
 from __future__ import annotations
@@ -194,7 +207,9 @@ class EquilibriumGuidance(LocalLookahead):
         self.measure_poa = bool(o.get("measure_poa", True))
         self.pilot_call_kg = float(o.get("pilot_call_kg", C.PILOT_CALL_KG))
         self.fuel = C.FuelModel()
+        self.commit = bool(o.get("commit", False))
         self.ordered = {}                      # ship id -> kn this strategy ordered
+        self.planned = {}                      # (ship id, request time) -> minute it was told to start (plan_start)
         self._pilot_wait = {}                  # (minute, zone, n) -> pilot_wait, for one round
 
     def pilot_wait(self, zone, n):
@@ -221,9 +236,23 @@ class EquilibriumGuidance(LocalLookahead):
     def floor_kn(self, ship):
         return max(0.6 * ship.planning_speed_kn("river"), 4.0, 3.0)
 
+    def starts_for(self, ship):
+        """The starts a waiting ship may be given (minutes from now): all of them, or, once it has been told to start at
+        a minute (an earlier round, commit), none later than that: the earlier ones and that minute itself, and only
+        now when it has come."""
+        planned = self.planned.get((ship.id, ship.request_t)) if self.commit else None
+        if planned is None:
+            return self.starts
+        rest = planned - self.view.now
+        if rest <= 1e-6:
+            return [0.0]
+        return sorted({st for st in self.starts if st < rest - 1e-6} | {rest})
+
     def players(self, model):
         view, control = self.view, self.control
         out, blocked = [], []
+        queued = {(s.id, s.request_t) for s in view.requests() if s.needs_pilot}
+        self.planned = {k: v for k, v in self.planned.items() if k in queued}   # cleared, or gone
         waiting = [s for s in view.requests() if s.needs_pilot and s.ready]
         for ship in sorted(waiting, key=self.order):
             self.rebalance(ship)
@@ -241,12 +270,13 @@ class EquilibriumGuidance(LocalLookahead):
             lock_key, t_lock, entry, cap = None, None, None, 1
             if locks:
                 name, i = locks[0]
+                side = view.lock_side(route, i)            # the side it will come from, as the engine queues it
                 t_lock = tm[i]
-                entry = min((model.entry_min(name, s, ship.loa, ship.beam) or 0.0) for s in ("a", "b"))
-                lock_key = (name, None)
+                entry = model.entry_min(name, side, ship.loa, ship.beam)
+                lock_key = (name, side)                    # meets the ships sailing there (the movers) too
                 cap = max((C.capacity(c, ship.loa, ship.beam) for c in model.chambers(name).values()
                            if C.fits(c, ship.loa, ship.beam)), default=1) or 1
-            out.append(self._player(ship, "wait", [(st, f) for st in self.starts for f in self.speeds],
+            out.append(self._player(ship, "wait", [(st, f) for st in self.starts_for(ship) for f in self.speeds],
                                     t_sail=tm[-1] if tm else 0.0, t_lock=t_lock, entry=entry, lock_key=lock_key,
                                     cap=cap, zone=zone, pilots=ship.pilots_needed(zone) if zone else 0,
                                     boat=bool(ship.at_station and not ship.departing)))
@@ -327,7 +357,10 @@ class EquilibriumGuidance(LocalLookahead):
             start, f = p["strats"][profile[j]]
             if p["kind"] == "wait":
                 if start > 0:
-                    control.plan_start(ship, self.view.now + start)    # its pilot is wanted then, not now
+                    at = self.view.now + start
+                    control.plan_start(ship, at)                       # its pilot is wanted then, not now
+                    self.planned[(ship.id, ship.request_t)] = at       # and it starts then at the latest (commit)
+                    control.hold(ship, "deferred")
                     if not ship.departing and ship.state == "wait_clearance" and ship.at_station:
                         if not control.wait_at_sea(ship, self.sea_wait_max).ok:
                             control.send_to_anchorage(ship)

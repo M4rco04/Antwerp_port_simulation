@@ -7,6 +7,9 @@ One run is one draw: a result is the mean over independent replications with its
 replication i runs with seed + i and is saved in results/replications/<label>/rep_<seed>/ (ships.csv,
 timeseries.csv, summary.json; no positions or viewer). The folder also gets:
 
+    config.json        the settings, and the code the set was set up with (git commit, changes not committed:
+                       provenance.py); each replication's summary.json has the code it ran with, and so does the
+                       column "code" of replications.csv (a warning when they differ)
     replications.csv   one row per replication, one column per result (v.*: the numbers validate.py sets
                        against the AIS record: py src/sim/validate.py compare <this folder>; left out with
                        --no-validation, for comparisons of strategies, which read the summary only)
@@ -48,6 +51,8 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "results" / "replications"
+sys.path.insert(0, str(ROOT / "src" / "sim"))
+from provenance import code_label, code_version          # noqa: E402  (the code each run is made with)
 STEP_MIN = 5.0
 PER_CLASS = ("n", "hours_in_area_mean", "anchored_h_mean", "wait_clearance_h_mean", "lock_queue_h_mean",
              "in_lock_h_mean", "at_berth_h_mean", "sailing_h_mean")
@@ -65,6 +70,14 @@ def flatten(summary):
         for k, v in (summary.get(group) or {}).items():
             if isinstance(v, (int, float)) and not isinstance(v, bool):
                 row[f"{group}.{k}"] = v
+    for k, v in (summary.get("waiting") or {}).items():  # the whole wait, by state and by reason (engine.waiting_summary)
+        for kk, vv in (v.items() if isinstance(v, dict) else [(None, v)]):
+            if isinstance(vv, (int, float)) and not isinstance(vv, bool):
+                row[f"waiting.{k}" + (f".{kk}" if kk is not None else "")] = vv
+    jam = summary.get("jam") or {}                     # ships stuck under way (engine.jam_summary): flag 1 = look first
+    for k, v in jam.items():
+        if isinstance(v, (int, float)):
+            row[f"jam.{k}"] = int(v) if isinstance(v, bool) else v
     for k, v in (summary.get("pilots") or {}).items():  # the pilots on duty and called in (MODEL.md §13.1)
         for kk, vv in (v.items() if isinstance(v, dict) else [(None, v)]):
             if isinstance(vv, (int, float)) and not isinstance(vv, bool) and vv == vv:
@@ -147,7 +160,8 @@ def done_row(seed, out):
     measured = json.loads((out / "validation.json").read_text()) if (out / "validation.json").is_file() else {}
     held = json.loads((out / "validation_holdout.json").read_text()) if (out / "validation_holdout.json").is_file() else {}
     series = pd.read_csv(out / "timeseries.csv")["ships"].to_numpy()
-    return ({"seed": seed, "wall_s": None, **flatten(summary), **{f"v.{k}": v for k, v in measured.items()},
+    return ({"seed": seed, "wall_s": None, "code": code_label(summary.get("code")), **flatten(summary),
+             **{f"v.{k}": v for k, v in measured.items()},
              **{f"h.{k}": v for k, v in held.items()}}, series)
 
 
@@ -176,9 +190,10 @@ def one(job):
     series.to_csv(out / "timeseries.csv", index=False)
     summary = sim.summary(ships)
     (out / "summary.json").write_text(json.dumps(summary, indent=2, default=str))
+    code = code_label(summary.get("code"))
     if cfg.get("no_validation"):                 # a comparison of strategies reads the summary only
         sim.positions.close()
-        return {"seed": seed, "wall_s": round(time.time() - t0), **flatten(summary)}, series["ships"].to_numpy()
+        return {"seed": seed, "wall_s": round(time.time() - t0), "code": code, **flatten(summary)}, series["ships"].to_numpy()
     # the numbers that are set against the AIS record (validate.py), measured the way the record is
     import validate
     until = cfg.get("measure_until")
@@ -192,7 +207,8 @@ def one(job):
     if cfg.get("holdout"):                       # a second window of the run: the days held out of the fit
         held = validate.simulated(sim, ships, *(d * 1440.0 for d in cfg["holdout"]), tr=tr)
         (out / "validation_holdout.json").write_text(json.dumps(held, indent=1))
-    return ({"seed": seed, "wall_s": round(time.time() - t0), **flatten(summary), **{f"v.{k}": v for k, v in measured.items()},
+    return ({"seed": seed, "wall_s": round(time.time() - t0), "code": code, **flatten(summary),
+             **{f"v.{k}": v for k, v in measured.items()},
              **{f"h.{k}": v for k, v in held.items()}}, series["ships"].to_numpy())
 
 
@@ -285,15 +301,19 @@ def main():
            "routing": a.routing, "checks": a.checks, "measure_until": a.measure_until, "holdout": a.holdout, "set": a.set,
            "vts": a.vts, "vts_options": parse_options(a.vts_option), "background_rate": a.background_rate,
            "pilots": a.pilots,
-           "no_validation": a.no_validation}
+           "no_validation": a.no_validation, "code": code_version()}
     if a.resume and a.label and (OUT / a.label / "config.json").is_file():
         out = OUT / a.label
         old = json.loads((out / "config.json").read_text())
         # (a folder made before the pilot presets ran with every pilot on duty)
-        differ = [k for k in cfg if k not in ("reps", "seed", "no_validation")
+        differ = [k for k in cfg if k not in ("reps", "seed", "no_validation", "code")
                   and old.get(k, "fixed" if k == "pilots" else cfg[k]) != cfg[k]]
         if differ:
             raise SystemExit(f"--resume: {out.name} was made with other settings ({', '.join(differ)})")
+        if code_label(old.get("code")) != code_label(cfg["code"]):
+            log.warning("--resume: %s was set up with code %s, this is %s: the seeds kept and those run now may not be "
+                        "comparable (replications.csv, column code)", out.name, code_label(old.get("code")),
+                        code_label(cfg["code"]))
     else:
         out = new_folder(a.label, a.vts)
     (out / "config.json").write_text(json.dumps(cfg, indent=2))
@@ -319,7 +339,12 @@ def main():
     rows, series = [rows[i] for i in order], [series[i] for i in order]
     reps = pd.DataFrame(rows)
     reps.to_csv(out / "replications.csv", index=False)
-    results = pd.DataFrame({k: interval(reps[k].dropna()) for k in reps.columns if k not in ("seed", "wall_s")}).T
+    codes = sorted({str(c) for c in reps.get("code", pd.Series(dtype=object))})
+    if len(codes) > 1:
+        log.warning("the replications were made with different code (%s): the set mixes them, see replications.csv",
+                    ", ".join(codes))
+    results = pd.DataFrame({k: interval(reps[k].dropna()) for k in reps.columns
+                            if k not in ("seed", "wall_s", "code")}).T
     results.index.name = "result"
     results.to_csv(out / "results.csv")
 

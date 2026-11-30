@@ -218,6 +218,23 @@ def test_a_quay_position_at_the_end_of_a_free_stretch_can_be_booked():
     assert T.moor("C", 10.0, 0.0, s0=b + 1.0, arrived=False) is None   # a position off the free quay is still refused
 
 
+def test_a_ship_booked_next_to_another_finds_its_quay_clear():
+    # best fit books a ship at the start of a free stretch, a full gap after the ship before it; s0 - gap then came
+    # back a rounding error short of that ship's end, and the ship arriving second waited alongside for the other's
+    # whole stay (C4873: 62 h at DP World with two river pilots and two tugs, chk_x1.5_baseline_fixed seed 5)
+    from terminals import Moored, Terminal
+    T = Terminal("T", "T", [(0.0, 0.0), (2000.0, 0.0)], 2000.0, 2000.0, 16.0, 8, 25.0)
+    end = 490.14285714285717
+    assert (end + T.gap_m) - T.gap_m < end                         # the rounding error this is about
+    T.ships.append(Moored("A", 341.0, end - 341.0, end, 0.0, arrived=False))   # booked, still on its way
+    s0 = T.find_position(270.0, sea_going=False)
+    assert s0 == pytest.approx(end + T.gap_m)                      # best fit: right after A and its gap
+    assert T.moor("B", 270.0, 0.0, s0=s0) is not None              # B comes first and moors
+    assert T.quay_clear("A")                                       # A's quay is clear: B lies a full gap away
+    T.ships.append(Moored("C", 100.0, end - 50.0, end + 50.0, 0.0))     # a ship really on A's quay
+    assert not T.quay_clear("A")
+
+
 class OrderView:
     """What strategy 2's order and quay planning read of the view."""
     now = 600.0

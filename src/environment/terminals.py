@@ -48,6 +48,15 @@ MOORING_GAP_M = (20.0, 25.0)             # between moored ships, Antwerp
 # choice of quay position with (vts.choose_quay_position). Without it the booking failed and the ship was cleared
 # with no quay booked (run 200, strategy chain_planning)
 POSITION_TOL_M = 1e-6
+# ... and a ship finds its quay clear (quay_clear) with a tolerance well above that one. A ship booked at the start of
+# a free stretch lies at s0 = (s1 of the ship before it) + gap, and s0 - gap can come back a rounding error short of
+# that s1 (490.14285714285717 + 22.5 - 22.5 = 490.1428571428571, in about 1.5 % of positions; best fit puts every
+# ship at the start of a stretch). The later of the two to arrive then found its quay taken by the other and waited
+# alongside, with its river pilots and tugs, for the other's whole stay: C4873, a 341 m container ship, 62 h at DP
+# World Antwerp Gateway (chk_x1.5_baseline_fixed seed 5, traced 2026-11-29). It is rare: the screening runs after the
+# fix had as many moorings of 2 h and more as those before (about 60 a run at 1.5 times the traffic); those of 12-18 h
+# at DP World Antwerp Gateway in seed 4 have another cause, not traced yet
+CLEAR_TOL_M = 1e-3
 
 # documented data per terminal (alokacja_przestrzenna_w_terminalach.md, sprzet_ladunkowy.md, regs §8.10/§10.6)
 TERMINAL_SPECS = {
@@ -171,10 +180,10 @@ class Terminal:
         return next(s for s in self.ships if s.ship_id == ship_id)
 
     def quay_clear(self, ship_id):
-        """Has every other ship left the quay this ship is booked on (gaps kept)?"""
+        """Has every other ship left the quay this ship is booked on (gaps kept, to CLEAR_TOL_M)?"""
         me = self.ship(ship_id)
-        return not any(s.arrived and s is not me and s.s0 - self.gap_m < me.s1 and s.s1 + self.gap_m > me.s0
-                       for s in self.ships)
+        return not any(s.arrived and s is not me and s.s0 - self.gap_m < me.s1 - CLEAR_TOL_M
+                       and s.s1 + self.gap_m > me.s0 + CLEAR_TOL_M for s in self.ships)
 
     def berths_at(self, s0, s1):
         """Charted berth slots overlapping quay metres s0..s1."""

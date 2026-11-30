@@ -5,7 +5,8 @@ A run without a label is named <strategy>-<date>-<time>. A label already used is
 not a sequence, so runs made on different branches with different labels merge without conflicts. (Runs from before
 this, 0001 to 0051, keep their numbers.)
 
-    config.json      the settings it was run with
+    config.json      the settings it was run with, and the code it was set up with (git commit, branch, changes
+                     not committed: provenance.py; summary.json has the code it ran with)
     status.json      queued / running / building viewer / done / stopped / failed, with progress and timings
                      (stopped: stopped from the setup page; saved and given a viewer like a finished run)
     run.log          the simulation's log (status lines, warnings)
@@ -148,6 +149,8 @@ def run_ids():
 def new_run(cfg: dict) -> Path:
     """Create the run's folder (named by its label) with its config and a queued status; returns its path."""
     path = new_folder(RUNS, cfg.get("label"), cfg.get("vts") or "run")
+    from provenance import code_version
+    cfg = {**cfg, "code": code_version()}      # the code when it was set up (summary.json: when it ran)
     (path / "config.json").write_text(json.dumps(cfg, indent=2))
     write_status(path, state="queued", created=now_iso(), progress=0.0)
     write_index()
