@@ -1,0 +1,5 @@
+seed,start_day,end_day,run_end_day,identical_before,first_difference_day,from_day,excess_ship_h.all,peak_excess,peak_after_h,recovered,recovery_h,twin_waiting_mean,excess_ship_h.sea_going,excess_ship_h.container,extra_fuel_t,on_call_paid_h,silent.next_call_dropped,silent.anchorage_full,silent.no_anchorage,squeeze_past,jam,surge_ships,containers.n,containers.extra_delay_h_mean,containers.late_over_12h_share,containers.late_over_12h_share_twin
+2,14.0,15.0,39.997,0,13.646,13.646,1813.2,115.0,23.6,1,99.3,19.9,2022.1,320.0,607.1,776.7,0,2,0,-13,1,0,263,0.52,0.186,0.16
+3,14.0,15.0,39.997,0,13.847,13.847,2465.8,107.0,22.2,1,59.8,19.6,2274.1,125.7,610.8,941.7,0,5,1,-47,0,0,276,0.51,0.29,0.232
+4,14.0,15.0,39.997,0,13.656,13.656,2779.0,100.0,23.6,1,134.5,18.7,2207.0,507.7,573.0,745.6,0,3,1,-38,1,0,219,1.47,0.187,0.151
+5,14.0,15.0,39.997,0,13.865,13.865,2499.8,110.0,23.8,1,135.5,19.2,2335.2,453.0,640.6,643.0,0,10,4,17,0,0,232,1.09,0.172,0.125
