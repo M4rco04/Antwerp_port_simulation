@@ -1,0 +1,5 @@
+collected_at_utc,station,station_description,station_longitude_wgs84,station_latitude_wgs84,poa_ingest_time_utc,ws_600,ws_ship_600,ws_max_600,ws_min_600,ws_600_beaufort,ws_ship_600_beaufort,ws_max_600_beaufort,ws_min_600_beaufort,wr_10,wr_600,tt_600,tt_max_600,tt_min_600,tt_10
+2026-12-01T10:41:11Z,bos,Boudewijnsluis,4.33312,51.27756,2026-12-01T10:22:42Z,7.0,9.9,10.4,4.0,4,5,5,3,174.0,189.0,6.5,6.9,6.1,6.7
+2026-12-01T10:41:11Z,k102,,3.19747,51.34512,2026-12-01T10:22:36Z,3.8,6.9,7.7,1.7,3,4,4,2,166.0,192.0,6.5,6.9,5.9,6.8
+2026-12-01T10:41:11Z,kis,Kieldrechtsluis,4.24787,51.27915,2026-12-01T10:22:36Z,4.8,8.4,9.0,2.6,3,5,5,2,200.0,188.0,5.9,6.4,5.6,6.0
+2026-12-01T10:41:11Z,zas,Zandvlietsluis,4.28614,51.34632,2026-12-01T10:22:45Z,3.9,6.0,6.8,2.3,3,4,4,2,185.0,178.0,5.8,6.3,5.2,5.5
