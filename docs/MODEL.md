@@ -424,10 +424,10 @@ Lock, anchorage and approach nodes are skipped in this test (they have no water 
 
 Bulk carriers and tankers also keep the arrival windows of regs §8.6: T 13.5–14.5 m at CP no later than HW + 1 h; T above 14.5 m to the right-bank locks at CP within HW ± 15 min, and to Kieldrecht at the lock's approach (taken for the Deurganckdok mouth) from HW to HW + 40 min, with HW the high water at Antwerp.
 
-4. **Pilot.** Enough pilots are free for the first pilot stretch of the voyage (§13.1; two on the river for the largest ships), a free pilot boat for a boarding at sea or at Vlissingen, and pilots can be booked for every later stretch of the voyage (river after Vlissingen, docks after a lock, sea after Vlissingen going out) for the time the ship gets there: its arrival time at each change of pilot stretch from its planning speed plus 60 min per lock on the way, booked from 30 min before, but never from before now (a change only minutes ahead needs a pilot free now). On clearance these pilots are booked. Bookings are per pilot and per time: a pilot may hold several, and a booking at time t keeps the pilot only for the job starting then (its zone's usual time on board plus return: sea 150 + 120 min, river 180 + 90, docks 60 + 30). A pilot can therefore be booked, or take a job now, whenever that job would not overlap another ship's booking of it; a pilot on board is expected back after its usual time on board plus the return; a booking not taken up 6 h after its time lapses, and when a ship takes the pilots of a zone, all its bookings in that zone end.
+4. **Pilot.** Enough pilots are free for the first pilot stretch of the voyage (§13.1; two on the river for the largest ships), a free pilot boat for a boarding at sea or at Vlissingen, and pilots can be booked for every later stretch of the voyage (river after Vlissingen, docks after a lock, sea after Vlissingen going out) for the time the ship gets there: its arrival time at each change of pilot stretch from its planning speed plus 60 min per lock on the way, booked from 30 min before, but never from before now (a change only minutes ahead needs a pilot free now). On clearance these pilots are booked. Bookings are per pilot and per time: a pilot may hold several, and a booking at time t keeps the pilot only for the job starting then (its zone's usual time on board plus return: sea 150 + 120 min, river 180 + 90, docks 60 + 30). A pilot can therefore be booked, or take a job now, whenever that job would not overlap another ship's booking of it; a pilot on board is expected back after its usual time on board plus the return; a booking not taken up 6 h after its time lapses, and when a ship takes the pilots of a zone, all its bookings in that zone end. With pilots called in (§13.1, every preset but `fixed` and `scarce`), a later stretch at least an hour ahead can always be booked while the on-call cap allows (the pilot is called an hour before), and a ship refused only for its pilots is counted by the pilot dispatcher, which calls one in.
 5. **Destination.** The ship's terminal has a free stretch of quay that fits it, or a berth in its zone is free.
 
-A ship that fails a check keeps its request and is tried again at the next round; the first failing check is logged as its waiting reason (route, weather, tide, pilot, destination). An arriving ship at the pilot station that is not cleared at once is sent to an anchorage (§12); if no allowed anchorage has room or can be reached now, it waits at the station and is sent at a later round.
+A ship that fails a check keeps its request and is tried again at the next round; the first failing check is logged as its waiting reason (route, weather, tide, pilot, destination). A ship the strategy keeps back on purpose waits for the strategy (reason "strategy": it says so with `Control.hold`, or its checks passed and it was not cleared). Every strategy is compared on the whole wait (summary.json `waiting`, after the warm-up, in ship-hours, from the time series so that ships still waiting at the end count): by state (waiting for clearance, sailing to and lying at anchor, waiting for a pilot under way, in a lock queue), less the planned anchor stays (those ships enter the area with, and inland craft's stops on their way: input, the same for every strategy, reported apart), for every ship and for the pilot ships alone, and the pilot ships' wait for clearance by its reason. The wait for a pilot alone (§13.1) leaves out a ship the strategy holds, and a strategy that holds ships for pilots would look better on it than it is (S1's reserve and S3's later starts were in no figure before 2026-11-29). summary.json `jam` flags a run in which a ship was stuck under way (not moving, or waiting for room on the mesh) for 6 h or more, with the longest stuck, the ship and when: such a run is read for the jam first. summary.json `code` is the git commit, branch and changes not committed it was made with (src/sim/provenance.py). An arriving ship at the pilot station that is not cleared at once is sent to an anchorage (§12); if no allowed anchorage has room or can be reached now, it waits at the station and is sent at a later round.
 
 **Why the queue used to jam (run 0012).** In the 7-day run 0012 the VTS queue grew steadily, from 12 requests at day 2 to 96 at day 7 (34 of them at anchor), and ships waited up to 165 h. The causes, all fixed:
 
@@ -558,7 +558,7 @@ d_{ij}^{\max} = \begin{cases} |y_{ij}| + \sigma_i + \sigma_j & \text{side by sid
 
 and the ships conflict when this stays below D\_ij. A ship whose way is blocked on its starboard side by a ship sailing the same way takes the port side of the lane if that is free and the stretch allows overtaking.
 
-**Standing aside.** A ship blocked for 10 minutes by a ship coming the other way, by one stuck under way, or by one stopped for a pilot change moves aside into the water that is there: the room to its side, up to 150 m, with its whole hull in water at least its draught + 0.5 m deep now. It returns to its lane once clear. Only with no such room for either ship do the two pass after 1 h, logged as `squeeze_past`; they stay allowed until they are clear of each other.
+**Standing aside.** A ship blocked for 10 minutes by a ship coming the other way, by one stuck under way, or by one stopped for a pilot change moves aside into the water that is there: the room to its side, up to 150 m, with its whole hull in water at least its draught + 0.5 m deep now. It returns to its lane once clear. Only with no such room for either ship do the two pass after 1 h, logged as `squeeze_past`; they stay allowed until they are clear of each other, and until then neither is held to the overtaking rules against the other (§11.5). With only their hulls let through, two craft out of one Terneuzen lockage left side by side, each on the other's starboard side, refused each other every move for 45 h, with 110 ships stopped behind them (a run at 1.5 times the traffic, 2026-11-29).
 
 **Drawn positions.** A ship that uses the sideways room stands off its centre line by the share of it it needs, away from the ship it is passing, and that offset is recorded with its position (§17), so the viewer draws two ships passing in one lane side by side rather than one over the other:
 
@@ -607,7 +607,7 @@ The ranking is lexicographic; the first key that differs decides:
 
 The move is refused where a regulated stretch bans overtaking for the pair, and, on the river, in the docks and in canals, when it passes on the other ship's starboard side (δ < −L/2): ships overtake on the port side. A detour to overtake keeps clear of the other ship's starboard side within 1.5 km of its bow.
 
-**Release valves.** A ship held 12 steps (1 h) by an encounter rule is let through by the VTS. A ship blocked 12 steps by a ship coming the other way, or by a ship that is itself stuck under way (a knot: ships stopped across each other's way, several abreast, queues behind them), may pass that ship and every other stuck ship on its way ahead; ships waiting at a lock or berth are a queue and are not passed. The time blocked keeps counting through detours and resets only when the ship moves. A ship stuck 36 steps (3 h) detours without the lanes. All of these are logged, so their frequency is an output.
+**Release valves.** A ship held 12 steps (1 h) by an encounter rule is let through by the VTS. A ship blocked 12 steps by a ship coming the other way, or by a ship that is itself stuck under way (a knot: ships stopped across each other's way, several abreast, queues behind them), may pass that ship and every other stuck ship on its way ahead, its hull and the overtaking rules above waived between them (§11.2, standing aside); ships waiting at a lock or berth are a queue and are not passed. The time blocked keeps counting through detours and resets only when the ship moves. A ship stuck 36 steps (3 h) detours without the lanes. All of these are logged, so their frequency is an output.
 
 ### 11.6 Speed
 
@@ -662,19 +662,34 @@ These are pools of light agents with a state (free, on a job, returning). A ship
 
 - **Zones.** A pilot works in one zone: sea (pilot station to Vlissingen), river (Vlissingen to Antwerp) or dock (behind the locks; canals count as docks). Pilots change at Vlissingen (sea to river) and at a lock (river to dock), each change taking 10 minutes; a ship arriving at a change with no pilot free for the next zone waits there.
 - **Pilot stretches.** A voyage's pilot stretches are read from the zones of the water cells along its route (lock, anchorage and approach nodes have no zone of their own: an anchorage at sea is not "river"). A lock always ends a stretch. Between locks, a run of another zone shorter than 3 km is sailed with the pilot already on board: it joins the stretch before it, or, at the start of the voyage, the one after it. So a departure from Vlissingen to sea takes a sea pilot at once (rather than a river pilot for the first 500 m), and a ship leaving the Vlissingen roads keeps its river pilot through the kilometre of sea cells it crosses. The first stretch gives the pilot taken at clearance, the others the bookings (§9), and the stretch the ship's bow is in decides when a ship changes pilot under way.
-- **Pool size.** No count of pilots was available, so each zone's pool is sized from AIS: the most ships that needed a pilot at once in that zone, N\_max, times a peak factor of 1.25, times the extra time each pilot is away on the return trip (AIS sees only pilots on board):
+- **The AIS-sized pool.** No count of pilots was available, so each zone's pool is sized from AIS: the most ships that needed a pilot at once in that zone, N\_max, times a peak factor of 1.25, times the extra time each pilot is away on the return trip (AIS sees only pilots on board):
 
 ```math
 P_z = \Big\lceil 1.25\; N_{\max,z} \Big(1 + \frac{t_{\mathrm{return},z}}{t_{\mathrm{leg},z}}\Big) \Big\rceil
 ```
 
-| Zone | N\_max (AIS) | Time on board (assumed) | Return time (assumed) | Pilots |
-| --- | --- | --- | --- | --- |
-| Sea | 30 | 150 min | 120 min | 68 |
-| River | 27 | 180 min | 90 min | 51 |
-| Dock | 12 | 60 min | 30 min | 23 |
+| Zone | N\_max (AIS) | Time on board (assumed) | Return time (assumed) | Pool P\_z | Roster B\_z | On-call cap (standard) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sea | 31 | 150 min | 120 min | 70 | 34 | 36 |
+| River | 27 | 180 min | 90 min | 51 | 36 | 15 |
+| Dock | 13 | 60 min | 30 min | 25 | 16 | 9 |
 
-The pools almost never run short (60-day run 0037: 18 of 68 sea pilots, 21 of 51 river pilots and 5 of 23 dock pilots busy on average), which follows from sizing them on the AIS peak. Published figures give no pool per zone: about 340 Flemish pilots in four corps (Flows, October 2025), on call 6 days in 11, about 900 hours on the bridge a year (Beroepsvereniging van Loodsen); the Dutch pilots on the Scheldt and the Brabo dock pilots are not counted in them. A scenario with fewer pilots needs the real numbers on duty (docs/PINNED.md).
+Published figures give no pool per zone: about 340 Flemish pilots in four corps (Flows, October 2025), on call 6 days in 11, about 900 hours on the bridge a year (Beroepsvereniging van Loodsen); the Dutch pilots on the Scheldt and the Brabo dock pilots are not counted in them (docs/PINNED.md).
+
+- **Pilots on duty: a scenario, and a result.** With no real numbers on duty, how many pilots there are is a choice of the run (`--pilots`, `services.PILOT_PRESETS`), and how many a run needed is one of its results:
+
+| Preset | On duty | Use |
+| --- | --- | --- |
+| `fixed` | the whole pool P\_z, all the time | the model as calibrated before the presets (the same run, seed by seed) |
+| `standard` (default) | a roster B\_z, and on-call pilots called in up to P\_z − B\_z at once | comparisons: the same most pilots as `fixed`, the ones above the roster called in, an hour away |
+| `elastic` | the roster, and on-call pilots without a cap | how many pilots a strategy or a scenario needs |
+| `scarce` | the roster alone | a shortage of pilots |
+
+The roster B\_z is the 99th percentile of the pilots busy at once (on board or returning) in the model at present traffic, plus one (the 60-day runs 201 and the S3 and S4 baselines, seeds 2–5, after the warm-up, the pilots held by the ships stuck at Zuid Everingen taken out): at ×1.0 a pilot is called in about 1 % of the time, at ×1.5 most of the time (river: a median of 33 busy, a 95th percentile of 46). The evaluations at ×1.5 keep this roster and cap (`standard`), not scaled with the traffic, so they test the strategies on a shortage of pilots as well as a fuller port (decided 2026-11-30).
+
+- **Calling pilots in.** An on-call pilot is ready an hour after the call (`PILOT_CALL_DELAY_MIN`, assumed). Every planning round the pilot dispatcher (`PilotPool.dispatch`, the engine's rule, the same for every strategy) counts the pilots the ships coming will want within the hour and a round: ships waiting under way for a pilot; ships the VTS checked this round that could go but for their pilots (the destination is checked for them too, although it comes after the pilots in the checks of §9); ships a strategy holds to a set time (`Control.plan_start`); departures due to be ready at their berth or port. Arrivals are not anticipated: whether one can go depends on its berth, which the VTS knows only when it checks the ship (a design for anticipating them is pinned in docs/PINNED.md). Each want is met by the pilot on duty or on its way that is free soonest, if it is free by the want's time, or, for a want sooner than a call could be met, by when a pilot called now would come; for the wants left over, pilots are called now. A booking for a later stretch (§9) at least an hour ahead may go to an on-call pilot not yet on duty, who is then called an hour before it. Jobs go to the rostered pilots first, so on-call pilots fall idle; one that is free, has been idle for an hour and on duty for at least 4 h (`PILOT_MIN_CALLOUT_MIN`, a call-out paid for that long at least, assumed) goes off duty. A strategy may call pilots ahead itself only with the `pilot_calls` lever declared (`Control.call_pilots`).
+- **What is measured** (summary.json `pilots`, after the warm-up): per zone the pilots busy (mean, median, 95th and 99th percentile, most) and on duty, the calls, the on-call pilot-hours (on duty, a call-out counted as 4 h at least; and on board), and the share of the time the on-call cap was reached; the pilot boats busy (95th percentile, share of the time all eight were out); the ship-hours spent waiting for a pilot, under way and for clearance; and an alert for a pilot on board one ship for more than 24 h (the sign of the Zuid Everingen fault below).
+- **Bookings and speed orders.** A booking is timed from the ship's planning speed; when the VTS orders a speed (§9), the ship's bookings move to when it will get there at that speed (they used to stay, so a ship slowed down left its booked pilots waiting).
 
 - **Use.** At clearance the ship takes the pilots its first zone needs (two on the river for the largest ships, §7) and books those of its later zones (§9); at each change it drops them, takes its booked pilots, and the dropped ones become free after their zone's return time.
 - **Waiting for a pilot.** If no pilot is free when a ship reaches a change anyway (the booking's estimate was too early), it does not wait in the fairway: it goes to an anchorage within 5 km on the river or at sea (the Vlissingen roads, the Schaar van Ouden Doel), or off the mesh where it is in the docks, and sails on when a pilot is free. The anchorage must take the ship, by the rules of anchoring (regs §11.3: its length, draught and cargo), and the ship must be able to sail from it at high water; else it waits where it is. If no route leads on from where it waited, it starts again from where it left the fairway. Until 27 November 2026 the nearest anchorage was taken whatever its depth: ships of 10–12 m out of the Terneuzen lock were put on Zuid Everingen, found no route out again and lay in the state `pilot_change` until the end of the run with their river pilot on board, burning fuel at 20 % MCR (§17.1). In the 60-day runs 201–204 that was 1–7 ships a run at normal traffic and 7–31 at 1.5 times the traffic, on average up to 9.6 of the 51 river pilots.
@@ -756,6 +771,7 @@ A terminal's quay is a polyline built from the quay-side edges of its berth poly
 - **Planned for the arrival:** the quay is booked when the ship is cleared, for the time it gets there. For a ship at sea (at the pilot station or a sea anchorage) that is its planned voyage later (§6.1), less 1 h: the metres of a ship planned to have left by then count as free, so the next ship sails in while the one before it is still working. A ship's planned leaving is the end of its stay plus 1 h for unmooring; both hours are assumed. A ship that arrives while the one before it is still there (it waits for its tide or a pilot) waits off the quay until it has left. For a ship already on the river or in the docks the quay must be free now. Before, the quay had to be free at clearance and was held empty for the 6 h of the voyage in: a call took 36 h of quay for 30 h of stay, and DP World and PSA Noordzee, half used on paper, filled up (replications 0002: every ship there more than 12 h late).
 - **Suitable stretches:** the parts of the quay whose berths allow the ship's draught and, for a sea-going ship, are sea-going berths.
 - **Position:** the shortest free and suitable stretch at least LOA long (best fit), the ship lying at its start, so long and deep stretches stay free for the long ships that need them. No fit means the quay is full and the ship waits.
+- **Quay clear on arrival:** a ship moors once no ship that has arrived lies within the gap of its stretch, to 1 mm (the booking's own tolerance is 10⁻⁶ m). Without the millimetre, a ship booked at the start of a free stretch, a full gap after the ship before it, came back a rounding error inside that gap (490.14285714285717 + 22.5 − 22.5 = 490.1428571428571: about 1.5 % of positions), and the later of the two to arrive waited alongside for the other's whole stay, with its river pilots and tugs: C4873, 62 h at DP World Antwerp Gateway (a run at 1.5 times the traffic, traced 2026-11-29).
 - **Fair queue:** ships waiting for quay at a terminal queue in order of arrival. Once the first in that queue has waited 24 h, later ships get no quay at that terminal before it, so a long or deep ship that needs a large stretch is not passed over indefinitely by smaller ones. The first ship holds the others back only while quay is what it waits for: one that has room by now and waits for its tide, a pilot or the VTS leaves the queue (such a ship kept DP World's quay empty for four days with seven ships at anchor behind it).
 
 | Terminal | STS cranes | Moves per crane-hour | Cranes per ship at most | Other rules |
@@ -937,32 +953,34 @@ with C\_p = 0.15, C\_z = 0.2, and P\_b in kW for R in kN. On wide water the flow
 
 A ship's own error repeats from one year to the next (correlation 0.75): it is its engine against the fleet mean, while a ship's reported fuel an hour at sea changes by ±16 % from year to year. One k for all types, because the types' own values of 2024 (0.95, 0.86, 0.87) did not hold on 2025. MRV also shows what the model leaves out: 5 % of these ships run (partly) on LNG, 6–9 % of their fuel, for which the model's CO₂ is 14 % too high; and their CH₄ and N₂O add 2 % to the CO₂ as CO₂-equivalent (9 % on the LNG ships). It cannot check the berth (no hours at berth), the inland craft (not reported), NOₓ, SOₓ or PM.
 
-2. *The simulation's activity: the same method on the AIS tracks.* The fuel is computed the same way from the AIS fixes of the days the runs share with the record (26 October to 4 November, 7.85 observed days): each fix with its speed through the water (speed over ground less the model's current there), its depth and tide, its draught; a moving fix stands for the time to the next one when that is within 15 minutes, else for one snapshot (as validate.py counts ships under way), a fix lying still for the time to the next (at most 6 h), and what lies between a moving fix and a still one is lying still. Against the mean of three runs (`0042`–`0044`, seeds 1–3, the same days):
+2. *The simulation's activity: the same method on the AIS tracks.* The fuel is computed the same way from the AIS fixes of the days the runs share with the record (26 October to 4 November, 7.85 observed days): each fix with its speed through the water (speed over ground less the model's current there), its depth and tide, its draught; a moving fix stands for the time to the next one when that is within 15 minutes, else for one snapshot (as validate.py counts ships under way), a fix lying still for the time to the next (at most 6 h), and what lies between a moving fix and a still one is lying still. Against the mean of three runs (`0042`–`0044`, seeds 1–3, the same days, started on 21 October with 2 days of warm-up) and, since 30 November 2026, one run with the port settled (`val_x1.0_std_seed401`, the validation run of §19: seed 401, 11 days of warm-up, the code of that date). The model's side is its fuel summed from 26 October 01:00 to 4 November 00:00, which gives the three runs' figures back exactly (`results/analysis/fuel_vs_ais_tracks.py`); the AIS side was not computed again, as nothing in it depends on the model's code:
 
-| | AIS, t a day | Model, t a day (± sd of the seeds) | Model / AIS |
-| --- | --- | --- | --- |
-| Fuel | 1,623 | 1,588 ± 77 | 0.98 |
-| CO₂ | 5,199 | 5,086 ± 247 | 0.98 |
-| NOₓ | 57.5 | 65.7 ± 2.7 | 1.14 |
-| SOₓ | 2.86 | 2.82 ± 0.15 | 0.99 |
-| PM₁₀ | 1.23 | 1.35 ± 0.05 | 1.10 |
-| Sailing | 708 | 817 ± 27 | 1.15 |
-| Manoeuvring | 75 | 112 ± 6 | 1.49 |
-| Waiting | 107 | 93 ± 18 | 0.87 |
-| At berth | 733 | 567 ± 37 | 0.77 |
-| Container ships | 488 | 671 ± 29 | 1.37 |
-| Bulk / general cargo | 246 | 222 ± 10 | 0.90 |
-| Tankers | 679 | 536 ± 69 | 0.79 |
-| Inland cargo | 86 | 81 ± 2 | 0.94 |
-| Inland tankers | 72 | 62 ± 1 | 0.86 |
-| Passenger ships | 52 | 16 ± 3 | 0.30 |
+| | AIS, t a day | Model, `0042`–`0044`, t a day (± sd of the seeds) | Model / AIS | Model, port settled, t a day (one seed) | Model / AIS |
+| --- | --- | --- | --- | --- | --- |
+| Fuel | 1,623 | 1,588 ± 77 | 0.98 | 1,701 | 1.05 |
+| CO₂ | 5,199 | 5,086 ± 247 | 0.98 | 5,448 | 1.05 |
+| NOₓ | 57.5 | 65.7 ± 2.7 | 1.14 | 66.2 | 1.15 |
+| SOₓ | 2.86 | 2.82 ± 0.15 | 0.99 | 3.06 | 1.07 |
+| PM₁₀ | 1.23 | 1.35 ± 0.05 | 1.10 | 1.36 | 1.11 |
+| Sailing | 708 | 817 ± 27 | 1.15 | 829 | 1.17 |
+| Manoeuvring | 75 | 112 ± 6 | 1.49 | 92 | 1.23 |
+| Waiting | 107 | 93 ± 18 | 0.87 | 92 | 0.86 |
+| At berth | 733 | 567 ± 37 | 0.77 | 688 | 0.94 |
+| Container ships | 488 | 671 ± 29 | 1.37 | 636 | 1.30 |
+| Bulk / general cargo | 246 | 222 ± 10 | 0.90 | 260 | 1.06 |
+| Tankers | 679 | 536 ± 69 | 0.79 | 653 | 0.96 |
+| Inland cargo | 86 | 81 ± 2 | 0.94 | 76 | 0.88 |
+| Inland tankers | 72 | 62 ± 1 | 0.86 | 60 | 0.83 |
+| Passenger ships | 52 | 16 ± 3 | 0.30 | 16 | 0.31 |
+
+**The port settled (30 November 2026).** The first three runs were still filling the port on the days measured: their ships at a berth rose by a quarter to a third from the first of those days to the last, where in the settled run they stay level (307 on the first day, 313 on the last), and the fuel at berth rose with them. Settled, the berth comes to 0.94 of the AIS, the tankers to 0.96 and the bulk carriers to 1.06, and the area's fuel to 1.05, one seed where the three above spread by about 5 %. Manoeuvring fell from 112 to 92 t a day, as the fix of 27 November led to expect (a ship waiting for its quay, the tide, tugs or boatmen before it (un)moors is at standby, no longer at 20 % MCR).
 
 The area's fuel and CO₂ agree; the split does not, and the totals agree partly because the parts err both ways:
 
-- *Container ships* +37 % with as many in the area (0.99): they sail faster than real ones while they move, on the river a median of 14.6 kn over the ground against 12.3 kn, at sea 14.1 against 12.6 kn, which the cube of the speed makes some 65 % more power on the river. Their sailing times agree (§19) because the sailing factors (§7) were set on them, and the model's ships lose time standing behind others and on a longer path, which the faster sailing makes up. The fix belongs in the movement (a speed nearer the AIS's, with less time lost), not here.
-- *At berth* −23 %, *tankers* −21 % and *bulk carriers* −10 %: there are fewer of them in the area than the AIS shows (0.86 of the AIS's tankers and bulk carriers in this measure), and the tankers' boilers at berth make the difference large.
-- *Inland craft* within 6–14 %, as many fewer as there are fewer craft (fuel per craft within 5 %). *Passenger ships*: the AIS has 27 in the area and the model 7: ferries and harbour boats the model leaves out (§2.1), not their fuel.
-- *NOₓ* +14 %: sailing and manoeuvring, where the factors are highest, are high.
+- *Container ships* +37 % (+30 % with the port settled) with as many in the area (0.99): they sail faster than real ones while they move, on the river a median of 14.6 kn over the ground against 12.3 kn, at sea 14.1 against 12.6 kn, which the cube of the speed makes some 65 % more power on the river. Their sailing times agree (§19) because the sailing factors (§7) were set on them, and the model's ships lose time standing behind others and on a longer path, which the faster sailing makes up. The fix belongs in the movement (a speed nearer the AIS's, with less time lost), not here.
+- *At berth* −23 %, *tankers* −21 % and *bulk carriers* −10 % in the first runs: there were fewer of them in the area than the AIS shows (0.86 of the AIS's tankers and bulk carriers in this measure), the port still filling (above), and the tankers' boilers at berth made the difference large. With the port settled: −6 %, −4 % and +6 %.
+- *Inland craft* within 6–14 % (12 and 17 % with the port settled), as many fewer as there are fewer craft (fuel per craft within 5 %, first runs). *Passenger ships*: the AIS has 27 in the area and the model 7: ferries and harbour boats the model leaves out (§2.1), not their fuel.
+- *NOₓ* +14 % (+15 % settled): sailing and manoeuvring, where the factors are highest, are high.
 
 For comparing strategies the totals and their differences on the same seeds are sound; a strategy that changes how container ships sail, or moves time between berth and sailing, carries the errors of that part.
 
@@ -1021,6 +1039,10 @@ py src/sim/replicate.py --start "2026-10-15 01:00" --days 28 --warmup 11 --reps 
 py src/sim/validate.py compare results/replications/<id>_validation
 # with the days held out (fifth round); two workers on a machine with 16 GB
 py src/sim/replicate.py --start "2026-10-15 01:00" --days 31.72 --warmup 11 --measure-until 28 --holdout 28.9583 31.7188 --reps 5 --seed 401 --workers 2 --containers replay --label validation
+# scored as in the table of scores below: the fitted days against the record with the lock times with their approaches
+# (the default observed.json lacks those 22 numbers), then the days held out
+py src/sim/validate.py compare results/replications/validation --observed results/validation/observed_insample_wide.json
+py src/sim/validate.py compare results/replications/validation --prefix h. --observed results/validation/observed_holdout.json --name validation_holdout
 # one constant changed for a run, without editing the code
 py src/sim/replicate.py ... --set locks.BUNDLE_HOLD_MIN=0 --label no-blind-hold
 ```
@@ -1247,6 +1269,7 @@ Scores, five seeds each (a number agrees as in Method; the mean difference is th
 | `0029_baseline` | A random stream per ship (§1), positions on disk (§17): the baseline | 125 of 135 | 8.9 % | 98 of 121 | 18.3 % | — |
 | `0030_weekday` | Day-of-week factor on the arrivals (§2.1) | 126 of 135 | 9.1 % | 95 of 121 | 18.7 % | — |
 | `0031_stay-week` | Day-of-week factor on the stays (§2.1): the new baseline | 126 of 135 | 9.2 % | 96 of 121 | 18.4 % | — |
+| `val_x1.0_std_seed401` | The code of 30 November 2026 (pilots `standard`, §13.1; the fixes of 27–29 November), **seed 401 alone**: `0031`'s seed 401 alone has 118 of 133, 9.1 %, 79 of 121, 23.4 % | 117 of 133 | 9.6 % | 78 of 121 | 23.2 % | 0 |
 
 Up to `0024` the fitted days went from 127 of 133 agreeing to 122 of 135, and the held-out days from 97 of 122 to 98: what was taken out had been fitted to the fitted days. In `0024` emergent 76 of 85 agree, calibrated 35 of 39, input 11 of 11; 98 of 135 lie within 10 %. In `0028` emergent 81 of 85, calibrated 34 of 39, input 11 of 11; 97 within 10 %. The Vlissingen share changes one draw of each inland call there, which shifts the later draws of a seed, so `0028` and `0024` are not paired seed by seed as other pairs of runs are: the moves elsewhere (Terneuzen's sea-going 90th percentile now differs, the sailing-time 90th percentiles to km 8 now agree) are within what another set of draws gives. A run with `--set locks.BUNDLE_HOLD_MIN=0` (four of five seeds before it was stopped for lack of memory; not kept) tested the lockage without the wait for a second craft: see Hansweert below.
 
@@ -1282,6 +1305,8 @@ The factor is kept because the data carry it.
 
 **The day-of-week factor on the stays** (`0031_stay-week`, 18 November 2026) makes the craft in port lie still at weekends as well (§2.1). The fitted days do not move (126 of 135; nothing moved seed by seed). On the days held out the inland passages fall where the record has a weekend dip, all moves significant seed by seed: record / `0030` / `0031`, Zandvliet–Berendrecht 53 / 78.5 / 71.4, Terneuzen 104 / 116 / 110, Hansweert 88 / 100 / 97, Kieldrecht 23 / 27 / 25, Boudewijn–Van Cauwelaert 84 / 97 / 91; the inland flows on the river and the craft under way in the docks and on the river come nearer the record too. Kallo moves little (23 to 20.5, against 12), as expected of a drop that is not the week, and Kreekrak, with no weekend dip in the AIS, goes the other way (161 to 155, against 175). Zandvliet–Berendrecht is still a third over: its weekend dip in the AIS is about 45 %, the model's stays still run out at half speed through the weekend, and the Friday held out was low too (68 against about 80). With three days held out nothing more is fitted to them.
 
+**After the pilots and the fixes** (`val_x1.0_std_seed401`, 30 November 2026; one seed, for lack of time). Between `0031` and this run came, among other things, the VTS interface for strategies (docs/VTS_API.md), the fuel and exhaust module (§17.1), pilots on duty as a roster with pilots called in (§13.1, `standard`), and the fixes of 27 to 29 November: the wait before (un)mooring, ships stuck off Terneuzen, the Terneuzen canal jam, the quay check on arrival. Against `0031`'s own seed 401 the score does not move: 117 of 133 fitted numbers agree against 118, 78 of 121 on the days held out against 79. With one seed the model has no interval of its own, so fewer numbers agree than with five; Kieldrecht's sea-going times with the approaches had too few passages in one seed to be scored. What moved are lock 90th percentiles, which one seed cannot tell from noise: Zandvliet–Berendrecht sea-going 2.69 to 2.83 h (record 2.25) and Kieldrecht inland 1.92 to 2.41 h (record 1.86), both a little beyond the range of `0031`'s five seeds, and Terneuzen sea-going 1.77 to 1.61 h (record 1.33). The paired table is `validation_vs_0031_seed401.csv` in the run's folder (`results/analysis/validation_vs_0031.py`). The same run settles the port for the fuel check (§17.1).
+
 **What the model does not reproduce, and why.** The numbers in the list below are those of the fourth round, except where the fifth round is named. Added by the fifth round:
 
 - **Hansweert** takes an inland craft 44 min to pass where the AIS has 36 (median; 71 against 58 min with the approaches), with its 90th percentile short on the fitted days (1.17 against 1.50 h) and long on the days held out (1.12 against 0.83 h). The whole excess lies within 400 m of the lock (inland medians, one run of three days against the fitted days: 40 min against 26; from 400 m to 1 km 10 against 10, from 1 to 3 km 21 against 22). Within 400 m the model is over at all three canal locks, Kreekrak +5 min, Terneuzen +10, Hansweert +14, and those three are where its lock passage is built of parts that each take a whole step or are drawn at one place: the craft is put at the gate from half its sail-in on (§17, positions), the sail-in runs at 3.6 kn over the whole way from the waiting place where the AIS speed is that of the last 600 m, and the events of the lockage fall on 5-minute steps. Kreekrak and Terneuzen make it back further out; Hansweert does not, and its lockage in the AIS is 5 min shorter than Kreekrak's where the model's is 4 min longer (15 against 11 min published). The 3-minute wait for a second craft is applied also when none is in sight (nearly every lockage at Hansweert carries one craft), but it is kept: without it (the test above, four seeds) Hansweert's median falls to 0.67 h, still 12 % over, and Kreekrak's to 0.59 h (AIS 0.75, −21 %) and Terneuzen's to 0.75 h (AIS 0.87, −14 %), which would both differ. A wait only for a craft that is coming (the lock keeper sees it) would be the logical rule; it needs how far ahead a lock keeper looks, which no source gives, and at best gives the no-wait result at Hansweert. Left as it is, with the published operating time: the passage is 12 to 24 % long, and a queue at Hansweert in a run with more traffic is, if anything, early.
@@ -1302,3 +1327,46 @@ No set of parameter values brings every number within 5 % of the record, and the
 - **Spread of the sailing times at sea.** The 90th percentiles from 3.10° E to km 8 are 10 % short (a speed of its own per ship, §7, is not enough there; at sea ships also slow for their berth time).
 - **Container ships planned at their class's speed.** Each ship sails at a speed of its own (§7), but the time a container ship is let in for its berth time is planned at its class's speed: a fast one can moor more than 2 h before its berth time.
 - **Out of scope by design** (taken out of the record's count, above): container ships laid up or under repair, and container calls at Zeebrugge.
+
+## 20. Events: surges and disruptions
+
+An event is an input of a run, like the traffic factors: the engine applies it at its time for every VTS strategy
+alike, and no strategy can lift it (`src/sim/scenario_events.py`; the experiment design is
+`docs/strategies/surge_and_disruption_scenarios.md`). It is given as text, `--event kind:key=value,...` to
+`pipeline.py` and `replicate.py` (repeatable) or in the Events box of the setup page's evaluation card. `day` is the
+day of the run it starts on (warm-up included), `hours` or `days` its length.
+
+| Event | Default | In the model |
+| --- | --- | --- |
+| `traffic_surge` | 3 days, `factor=3`, `classes=sea_going` (container ships, bulk and general cargo ships, tankers), `ramp_h=0` | In its window the generator draws, after the usual arrivals of each 5-minute slice, extra ones at (factor − 1) × the slice's rate (its hour, weekday and daily factor) from two random streams of its own (`surge_arrivals`, `surge_attributes`), numbered from 1,000,001 (C1000001, B1000002 …). Container ships only in `nhpp` mode |
+| `pilots_off` | 36 h, all zones (`zones=sea+river+dock`) | From its start no pilot of the zones takes a new job, is booked for one that would start before its end, or is called in (`PilotPool.suspend`); pilots on board finish their voyage, and idle on-call pilots go off duty as usual. Ships wait for clearance with the reason `pilot`, or at a pilot change as for any missing pilot (§13.1) |
+| `storm` | 24 h, 9 Bft (the middle of the force, 22.7 m/s), gusts 1.35 × the wind, from 270°, 980 hPa, ramped over 3 h either side | The hours of the run's weather are replaced (never calmer than they were) before the water levels are made from it, so the storm surge of the water follows (§4.2). Every weather rule then applies as it is (§5.1: no boarding at sea from 8 Bft but by shore-based pilotage, no sea-going start from 9 Bft, the ULCV limits, cranes stopped in gusts, the extra tug). The levels the planning is set on (the run's lowest water, its usual high water, which high waters count) are those without the storm, as in its twin |
+| `lock_out` | 48 h, `lock=` one of the locks (Berendrecht, Zandvliet, Kieldrecht, Kallo, Boudewijn, Van Cauwelaert, Terneuzen …) | From its start the lock takes no ship in; a lockage under way is finished and its ships let out (`Lock.out_until`). Ships waiting at it, and ships that come to its waiting place, go on from there by another way if there is one (`divert_from_lock`: the other lock of the pair or of the complex, `TWIN_LOCKS`, `LOCK_COMPLEXES`); new routes keep off it while it is out; a ship that has no other way waits for it. None of the four container terminals is behind a lock |
+
+**What the strategies know.** An event is in `View.events()` from its start, with its end (as announced, which is
+its real end); not before. A storm is in the weather, which strategies and the weather gates read ahead, so it is
+seen coming. While pilotage is stopped the view shows no pilot free or callable.
+
+**Output.** `summary.json` → `events` (each event with its start and end minute) and `surge_ships`; `events.csv` →
+`event_start`, `event_end`, `lock_out_diverted` (with the lock taken instead); `timeseries.csv` → `event` (the kinds in
+force) and `waiting_ships`, `waiting_sea_going`, `waiting_container` (every ship kept from going on, WAITING_STATES,
+planned anchor stays left out).
+
+**Twins and resilience.** `replicate.py --event` runs each seed's twin, the same seed and settings without the events,
+beside it (`twin/rep_<seed>/`). With the common random numbers (§1: streams per purpose, a stream per ship, new
+streams spawned after the old ones, surge ships numbered apart) the two are one run until the event starts, checked
+on every step (`resilience.identical_before`; a storm parts them a little earlier, as ships act on it when they see it
+coming). `src/sim/resilience.py` then reads per seed the excess of ships waiting over the twin, its sum (ship-hours),
+its peak, the recovery time (hours from the event's end until the excess, averaged over 6 h, stays within 10 % of the
+twin's waiting or 2 ships for 24 h), the extra fuel and on-call pilot-hours, the extra delay of the container ships due
+from the start, and the calls dropped, anchorages full and squeeze-pasts more than the twin's (`resilience.csv`,
+`resilience_results.csv`; `resilience.py compare <set> <reference set>` sets a strategy's against the baseline's, seed
+by seed). The setup page's comparison shows them beside the other figures.
+
+**Assumed, and not modelled.** The storm's profile (a block of one force with ramps) and gust factor; that a lock out
+of service fails whole (a lock here is one chamber; Terneuzen, Kreekrak and Hansweert, with several, fail whole too);
+that ships already sailing for a lock out of service go on to its waiting place before they turn. A ship whose next
+berth zone stays full drops that call after 24 h (`NEXT_CALL_WAIT_MIN`, §15.2), which under a surge removes demand: it
+is counted (`silent.next_call_dropped`), and runs that should keep every call can lengthen the wait with
+`--set engine.NEXT_CALL_WAIT_MIN=...`. Not built: a fairway closed by an accident and a terminal out of service
+(the design: `docs/strategies/surge_and_disruption_scenarios.md` §3).

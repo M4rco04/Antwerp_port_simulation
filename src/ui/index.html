@@ -107,6 +107,9 @@ td.good { color: var(--good); } td.bad { color: var(--critical); }
       <div class="field"><label for="vts">VTS strategy</label>
         <select id="vts" title="the traffic-management strategy of the run (src/strategies, docs/VTS_API.md)"><option value="baseline">baseline</option></select>
         <div class="hint" id="vtshint">First come first served: the strategy the model is calibrated with</div></div>
+      <div class="field"><label for="pilots">Pilots</label>
+        <select id="pilots" title="the pilots on duty (docs/MODEL.md §13.1)"><option value="standard">Standard: a roster, pilots called in up to the AIS-sized pool (1 h to come)</option><option value="elastic">Elastic: a roster, pilots called in without a limit</option><option value="scarce">Scarce: the roster alone</option><option value="fixed">Fixed: every pilot of the AIS-sized pool on duty</option></select>
+        <div class="hint">Evaluations use this too; pilots called in are a result (pilot-hours)</div></div>
     </fieldset>
     <fieldset>
       <legend>Weather</legend>
@@ -140,6 +143,8 @@ td.good { color: var(--good); } td.bad { color: var(--critical); }
     <div class="field"><label for="ev_days">Days</label><input type="number" id="ev_days" min="1" step="any" value="18"></div>
     <div class="field"><label for="ev_warmup">Warm-up days</label><input type="number" id="ev_warmup" min="0" step="any" value="11"></div>
     <div class="field"><label for="ev_label">Label</label><input type="text" id="ev_label" placeholder="e.g. loaded-all"></div>
+    <div class="field"><label for="ev_events">Events</label><textarea id="ev_events" rows="2" placeholder="none; one per line, e.g. pilots_off:day=14,hours=36"></textarea>
+      <div class="hint">A traffic surge or a disruption (traffic_surge, pilots_off, storm, lock_out: docs/strategies/surge_and_disruption_scenarios.md). Each seed then also runs without it, beside it, and the comparison shows what the event did</div></div>
     <div class="small" id="ev_estimate"></div>
     <button class="primary" id="ev_go" type="submit">Start evaluation</button>
     <div class="msg" id="ev_msg"></div>
@@ -157,7 +162,7 @@ td.good { color: var(--good); } td.bad { color: var(--critical); }
 "use strict";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const FIELDS = ["label", "start", "days", "warmup", "seed", "containers", "container_rate", "bunching", "delays", "background", "background_rate", "routing", "vts", "weather", "max_minutes", "viewer"];
+const FIELDS = ["label", "start", "days", "warmup", "seed", "containers", "container_rate", "bunching", "delays", "background", "background_rate", "routing", "vts", "pilots", "weather", "max_minutes", "viewer"];
 let DEF = {};
 function fill(cfg) {
   for (const k of FIELDS) { const el = $(k); if (!el || cfg[k] === undefined) continue;
@@ -199,7 +204,7 @@ function settings(c) {
   const parts = [`${c.days} d from ${esc(c.start)}`, `seed ${c.seed}`,
     c.containers === "nhpp" ? `containers: Poisson ×${c.container_rate}${c.bunching ? "" : ", no bunching"}` : `containers: schedule${c.delays ? " + delays" : ""}`,
     c.background ? (c.background_rate && c.background_rate != 1 ? `other traffic ×${c.background_rate}` : "") : "no other traffic", c.routing === "shortest" ? "shortest routes" : "fairway lanes",
-    c.vts && c.vts !== "baseline" ? `VTS: ${esc(c.vts)}` : "", `weather: ${c.weather}`];
+    c.vts && c.vts !== "baseline" ? `VTS: ${esc(c.vts)}` : "", c.pilots ? `pilots: ${esc(c.pilots)}` : "", `weather: ${c.weather}`];
   return parts.filter(Boolean).join(" · ");
 }
 let logFor = null;
@@ -264,16 +269,18 @@ function evalStrategies() {
 function evalChosen() { return [...$("ev_strats").querySelectorAll("input:checked")].map(i => i.value); }
 function evalEstimate() {
   const n = evalChosen().length, reps = +$("ev_reps").value || 1, w = Math.min(+$("ev_workers").value || 1, 3), days = +$("ev_days").value || 0;
-  const hours = n * Math.ceil(reps / w) * days * 3.75 / 60 * (w > 1 ? 1.15 : 1);   // ~3.5-4 min per simulated day (baseline)
-  $("ev_estimate").textContent = n ? `${n} strategies × ${reps} replications: about ${hours.toFixed(1)} h at the baseline's speed (S3/S4 may be slower)` : "";
+  const twins = $("ev_events").value.trim() ? 2 : 1;                                   // each seed and its twin
+  const hours = n * Math.ceil(reps * twins / w) * days * 3.75 / 60 * (w > 1 ? 1.15 : 1);   // ~3.5-4 min per simulated day (baseline)
+  $("ev_estimate").textContent = n ? `${n} strategies × ${reps} replications${twins > 1 ? " and their twins" : ""}: about ${hours.toFixed(1)} h at the baseline's speed (S3/S4 may be slower)` : "";
 }
-["ev_reps", "ev_workers", "ev_days"].forEach(k => $(k).addEventListener("input", evalEstimate));
+["ev_reps", "ev_workers", "ev_days", "ev_events"].forEach(k => $(k).addEventListener("input", evalEstimate));
 $("evalform").onsubmit = async e => {
   e.preventDefault();
   const c = read();
   const body = { scenario: $("ev_scenario").value, strategies: evalChosen(), reps: +$("ev_reps").value, seed: +$("ev_seed").value,
     workers: +$("ev_workers").value, days: +$("ev_days").value, warmup: +$("ev_warmup").value, label: $("ev_label").value,
-    start: c.start, weather: c.weather, containers: c.containers, container_rate: c.container_rate, background_rate: c.background_rate || 1 };
+    start: c.start, weather: c.weather, containers: c.containers, container_rate: c.container_rate, background_rate: c.background_rate || 1,
+    pilots: c.pilots || "standard", events: $("ev_events").value };
   if (body.warmup >= body.days) { $("ev_msg").className = "msg err"; $("ev_msg").textContent = "The warm-up must be shorter than the run."; return; }
   $("ev_go").disabled = true; $("ev_msg").className = "msg"; $("ev_msg").textContent = "Starting…";
   const r = await fetch("/api/evaluations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -296,7 +303,7 @@ async function pollEvals() {
     const items = ev.items.map(it => `<li>${evState(it.state)} ${esc(it.strategy)}${it.replication ? ` <span class="small">→ results/replications/${esc(it.replication)}</span>` : ""}${it.state === "running" || it.state === "failed" ? ` <a href="#" data-log="${ev.id}/${it.n}">log</a>` : ""}</li>`).join("");
     const done = ev.items.filter(it => it.state === "done").length;
     return `<div style="margin-bottom:12px"><b>${esc(ev.id)}</b> ${esc(ev.label)} ${evState(ev.state)}
-      <div class="small">${esc(sc)} · ${st.reps} × ${st.days} d (warm-up ${st.warmup}) · seeds from ${st.seed} · created ${esc(ev.created)}</div>
+      <div class="small">${esc(sc)} · ${st.reps} × ${st.days} d (warm-up ${st.warmup}) · seeds from ${st.seed} · pilots: ${esc(st.pilots || "fixed")} · created ${esc(ev.created)}</div>
       <ul class="items">${items}</ul>
       ${ev.id === EVRUN ? `<button data-stop="${ev.id}">Stop</button> ` : ""}${done >= 2 ? `<button data-cmp="${ev.id}">Compare with the baseline</button>` : ""}
       ${EVLOG && EVLOG.startsWith(ev.id + "/") ? `<pre id="evlog">…</pre>` : ""}</div>`;
@@ -338,7 +345,8 @@ async function showCompare(id) {
     }).join("");
     return `<tr><td>${esc(r.label)} <span class="small">${esc(r.unit)}</span></td><td class="n">${fmt(r.baseline, r.unit)}</td>${cells}</tr>`;
   }).join("");
-  card.innerHTML = `<h2>Comparison ${esc(id)} · ${esc(c.label)}</h2>
+  const codeNote = c.mixed_code ? `<p class="bad">The sets were not all made with the same code (${Object.entries(c.codes || {}).map(([s, v]) => `${esc(s)}: ${esc(v.join(", ") || "not recorded")}`).join("; ")}): their differences may come from the code, not the strategies.</p>` : "";
+  card.innerHTML = `<h2>Comparison ${esc(id)} · ${esc(c.label)}</h2>${codeNote}
     <p class="small">Means over the seeds; in brackets the change against the baseline on the same seeds. * the 95 % interval of the paired difference excludes 0 (green: lower, red: higher; pilot and boat use not coloured). Hover a cell for the interval.</p>
     <div class="cmp-wrap"><table class="cmp">${head}${rows}</table></div>`;
   card.scrollIntoView({ behavior: "smooth", block: "start" });

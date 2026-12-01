@@ -4,9 +4,76 @@ Status: **S1–S4 implemented (2026-11-26).** Code: `src/strategies/local_lookah
 `equilibrium_guidance.py`, `evolutionary_guidance.py`, helpers `_common.py` (B1, B2, B4) and `_games.py`; unit tests
 `tests/test_port_strategies.py`; selectable on the setup page. **S2 was rebuilt on 2026-11-27 (version 2, §5.0)** after
 the 60-day runs 201–204 showed that its slot plan held ships whose resources were free. Not built yet: B3 as a
-separate forecast, B5 (disruption wrapper), B6 (metrics script), S2's announcement variant and one-way restrictions.
+separate forecast, B5 (disruption wrapper: replaced by the events of `surge_and_disruption_scenarios.md`, built
+2026-11-30), B6 (metrics script), S2's announcement variant and one-way restrictions.
 S4 was built on S3's game (the user's "equilibrium guidance with an evolutionary algorithm inside") rather than on S2's
 slot builder as §6b first proposed; its chromosome, robust fitness, seeds and operators are as §6b describes.
+
+**Pilots on call (2026-11-28).** Pilots are now a scenario and a result rather than a fixed pool (MODEL.md §13.1:
+a roster plus on-call pilots an hour away, `--pilots`, default `standard`); strategies are judged on the on-call
+pilot-hours as well. What changed in the strategies: S1's pilot reserve counts the pilots that can still be had
+within its window (free, on their way, callable in time), so it holds ships back only once the on-call cap is
+reached; S1's expected wait for a pilot is `View.pilot_wait_min` instead of a flat 30 min; S1's look-ahead lockages
+are off by default (the 60-day evaluations at ×1.0 and ×1.5: every class 3–9 % longer in the lock chamber, for a
+queue gain of the sea-going ships about as large; S2's screening found the same), so S3 and S4 have them off too; S3's pilot conflict
+waits `View.pilot_wait_min` instead of a flat 45 min and counts a pilot called in at `pilot_call_kg` (1,200 kg,
+assumed), and S3 and S4 announce the ships they hold to a later start (`Control.plan_start`). The engine now moves a
+ship's pilot bookings when a speed order changes when it gets there (S2's paced sea-going ships left their booked
+pilots waiting). Every result before this date is with the `fixed` pilots and the code before these changes.
+
+**Holds counted, S3's game fixed, two rules screened (2026-11-29).** A ship a strategy keeps back on purpose was in
+no figure of `summary.json`: not a wait for a pilot, the tide or a berth (S1's reserve holds and S3's later starts left
+no reason; S3 and S4, which only `check` ships, left the reasons of every ship they found blocked unset, so their waits
+for a pilot were missing from `pilots.ship_hours_waiting_for_pilot`). Now `check` records the reason as `clear` does, a
+strategy says when it holds a ship (`Control.hold`, reason `strategy`), and `summary.json` → `waiting` has the whole
+wait of every ship by state and by reason: the figure the strategies are compared on (VTS_API.md §9). In the
+strategies, without changing what each one is:
+
+- S1 (and S2, which uses its round): the pilot reserve holds every other pilot ship whenever two river pilots or one
+  boat or fewer are left while a tide-dependent ship is due, a dock shift or a departure needing a dock pilot first
+  included, as before; holds are now noted as `pilot_reserve`. A reserve by need (`reserve_mode "need"`) keeps only
+  what the tide-dependent ships due need, in each zone their voyages pass, and a boat for each that boards by boat,
+  and holds a ship only when clearing it would take those. Screened (below), it held less but the pilot ships waited
+  longer, so it is an option, not the default.
+- S3 (and S4, the same game): a ship waiting to start is queued in the game at the side of its first lock it will
+  come from (`View.lock_side`) and meets the ships already sailing there. Before, it took the side whose chamber opened
+  soonest (a lock no chamber of which took it counted as no wait at all) and met only other ships waiting to start, at
+  either side: two ships from opposite sides were charged a lockage each for what one lockage serves, and a ship
+  starting never met the inland craft sailing to its side.
+- S3 and S4: ships put off are noted as `deferred`. On request a start once announced is binding (`commit`): later
+  rounds may move it earlier, never later, and when its minute comes the ship starts (only its speed is still
+  chosen). Screened (below), it changed nothing beyond the spread of the seeds but the deadlocks released by
+  squeezing past, which rose in every seed, so each round's game still starts anew by default.
+
+Screening of these changes (`results/analysis/screen_fixes.py`, sets `results/replications/chk2_x1.5_*`: ×1.5,
+standard pilots, seeds 2–5, 22.5 days with 12.5 warm-up, every set with the same code; paired differences, 95 %
+intervals, ★ beyond the interval). No run jammed.
+
+| against the baseline | all ships waiting, ship-h/day | pilot ships waiting, ship-h/day | waiting for a pilot, ship-h | fuel, t/day | held by the strategy, ship-h |
+|---|---|---|---|---|---|
+| baseline | 1,235 | 362 | 760 | 2,296 | 0 |
+| S1, river reserve (default) | −120 ± 106 ★ | −53 ± 15 ★ | −305 ± 71 ★ | −62 ± 13 ★ | 29 |
+| S1, reserve by need | −86 ± 38 ★ | −37 ± 32 ★ | −283 ± 107 ★ | −56 ± 36 ★ | 1 |
+| S3, every round anew (default) | −58 ± 169 | −38 ± 46 | −312 ± 81 ★ | −120 ± 32 ★ | 20 |
+| S3, binding starts | −53 ± 22 ★ | −44 ± 22 ★ | −286 ± 86 ★ | −110 ± 16 ★ | 15 |
+
+The reserve by need against the river reserve: pilot ships waiting +16 ± 18 ship-h/day (more in every seed),
+container ships over 12 h late +2.6 ± 1.7 % ★. Binding starts against every round anew: no figure beyond its
+interval but the strategy's own holds (−5 ± 5 ship-h ★); squeeze-past releases +83 ± 116 a run (+40 to +192 in every
+seed, 133 without). The holds counted now are small for both strategies, so their gains in waiting for a pilot were
+not holds in disguise. The fixes of the canal jam and the quay check changed none of the baseline's figures beyond the
+spread of the seeds (against `chk_x1.5_baseline_std`, the same seeds with the code before them).
+
+Results before this date do not have the `waiting` figures, and those of S1–S4 are with the code before these
+changes, before the fix of the Terneuzen canal jam (MODEL.md §11.2), and before the fix of the quay check on arrival
+(MODEL.md, terminals): a ship booked a full gap after another could find its quay "taken" by a rounding error and wait
+alongside, with its pilots and tugs, for the other's whole stay (62 h in one run). S2's tier 3, which lies ships at the
+ends of free stretches, may have been hit by it more than the others.
+
+**Pilots at ×1.5 (decided 2026-11-30).** The evaluations at ×1.5 keep the `standard` pilots, the roster and on-call
+cap of today's traffic, rather than scaling them with the traffic: ×1.5 tests the strategies on a shortage of pilots
+as well as a fuller port (MODEL.md §13.1; in the screening runs at ×1.5 the standard pilots left about four times the
+waiting for a pilot of the fixed pool).
 
 The proposal below was built on the five papers in `docs/strategies/` (§1), on what the runs
 show about where the time goes (§2: run `0046` and replication `0042`), and on the levers of the strategy API
@@ -141,9 +208,13 @@ There is no plan and no reservation beyond what the engine already makes. `class
   window, and *pilot_hours* is the pilot time the voyage asks for. The last term is shortest-job-first: when
   pilots are short, it is the one way a reordering lowers *total* waiting instead of moving it. With `b = c = 0`
   the order is the baseline's.
-- **Small reserves.** When free river pilots ≤ 2 or free boats ≤ 1, and `view.high_waters()` shows a window within
-  90 min that a waiting tide-dependent ship needs, defer other non-urgent ships by one round. Ships on a tide
-  cannot wait; most others can.
+- **Small reserves.** When `view.high_waters()` shows a window within 90 min and a tide-dependent ship is waiting for
+  it (for the tide or a pilot), keep what it needs: in each zone its voyage passes, its pilots (one or two), and a
+  pilot boat if it boards by boat. Defer, by one round, only the other non-urgent ships whose clearance would take
+  those. As built: when free river pilots ≤ 2 or free boats ≤ 1, defer every other non-urgent ship (`reserve_mode
+  "river"`, the default); the reserve as described here is `reserve_mode "need"` (2026-11-29), which in screening
+  runs held less and left the pilot ships waiting longer (the notes at the top, 2026-11-29). Ships on a tide cannot
+  wait; most others can.
 - Tugs, berths and quay: engine defaults (not binding, or tier 3).
 
 ### 4.3 Lock operation
@@ -387,6 +458,12 @@ and solving it take well under a second per round in numpy.
 Acting: start now → `clear`; later → `recheck`; speed → `set_speed`; branch → `set_avoid_locks`; chamber → the
 `choose_chamber` hook; lockage → `keep_lock_open` while a player whose equilibrium includes that lockage is coming.
 
+As built: a later start is announced (`plan_start`); on request it is binding (option `commit`, 2026-11-29; off by
+default after the screening runs): in later rounds the ship's starts are those up to the announced minute, and only
+"now" once it has come. A ship waiting to start is
+placed at the side of its first lock it will come from (`View.lock_side`), in the same lock pairs as the ships sailing
+there.
+
 ### 6.3 The mechanism: what the VTS chooses
 
 Each ship's payoff adds λ × (the delay its choice imposes on others), a non-monetary toll. It plays the part of the
@@ -503,7 +580,7 @@ go/no-go gate. It tunes a strategy; it is not a strategy of its own.
 ## 7. Evaluation, shared by all strategies
 
 - **Scenarios**: base (×1.0), **loaded (×1.25, the main case)**, stress (×1.75).
-- **Disruptions**, through B5 and on the loaded scenario: D1 Berendrecht's approach closed for 6 h on day 13;
+- **Disruptions** (replaced on 2026-11-30 by the events of `surge_and_disruption_scenarios.md`), through B5 and on the loaded scenario: D1 Berendrecht's approach closed for 6 h on day 13;
   D2 Pas van Borssele closed for 4 h. Each is compared with the same seed undisturbed (paired).
 - **Runs**: `--days 18 --warmup 11`, evaluation seeds `2001–2003` (development seeds `1001…`),
   `replicate.py --workers 3`, chained one after another.

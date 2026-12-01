@@ -60,8 +60,10 @@ from lanes import Lanes                                   # noqa: E402
 from generator import INLAND_TRIP_SCALE, WEEK_TZ, Generator   # noqa: E402
 from locks import HOLD_FREE_PRIORITY, LockTimes, ShipRequest, in_next_lockage   # noqa: E402
 from movement import Mover                                # noqa: E402
+import services as SV                                     # noqa: E402
 from services import PILOT_BOAT_MIN, PilotPool, TugPool, boatmen, pilot_boats   # noqa: E402
 from port_state import PortStateLog                       # noqa: E402
+from scenario_events import Scenario, label as scenario_label   # noqa: E402
 from ship import State                                    # noqa: E402
 from tide import TideModel                                # noqa: E402
 from vts import PLAN_EVERY, VTS                           # noqa: E402
@@ -220,7 +222,8 @@ LOCK_SEA_COMING_IN_MIN = {"Zandvliet": 30.0, "Berendrecht": 30.0, "Boudewijn": 2
 # so two configurations no longer compared like with like (the share of calls at the town of Vlissingen moved
 # Terneuzen's sea-going lock times and the tankers at anchor, runs 0024 / 0028)
 # (a stream is a child of the seed by its place in this list: new ones go at the end, so the others stay as they were)
-STREAMS = ("arrivals", "attributes", "weather", "service", "choice", "movement", "speed", "locks", "stays", "vts")
+STREAMS = ("arrivals", "attributes", "weather", "service", "choice", "movement", "speed", "locks", "stays", "vts",
+           "surge_arrivals", "surge_attributes")    # (new streams go at the end: the others stay as they were)
 SHIP_STREAMS = ("choice", "service", "speed")
 # Ships of one class do not all sail at one speed: each ship's speed through the water is its class's times a
 # factor drawn once, lognormal with this standard deviation of the logarithm (median 1), kept within
@@ -261,6 +264,24 @@ NORTH_SOURCES = ("sea_north", "anchorage_other")   # in the part of the sea mesh
 TIDAL_BERTH_MARGIN_M = 1.0             # tidal berths: mean tide above LAT counted on when choosing one
 MOVING = (State.TO_STATION, State.TO_ANCHORAGE, State.SAILING)
 PILOT_ZONE = {"sea": "sea", "river": "river", "dock": "dock", "canal": "dock"}
+# waiting (summary.json "waiting", MODEL.md §9): the states a ship is kept in from going on, and the reasons a pilot
+# ship waits for clearance (the checks of vts.VTS._check; "strategy": held on purpose, Control.hold, or the checks
+# passed and it was not cleared; "anchor_stay": lying out the anchor stay it entered the area with, so not to be
+# cleared yet (ShipView.ready); "unchecked": not checked yet). Every strategy is judged on the whole wait: a ship held
+# by its strategy is not waiting for a pilot, but it is waiting
+WAITING_STATES = (State.WAIT_CLEARANCE, State.TO_ANCHORAGE, State.ANCHORED, State.WAIT_PILOT, State.LOCK_QUEUE)
+CLEARANCE_REASONS = ("pilot", "tide", "weather", "destination", "no_route", "strategy", "anchor_stay", "unchecked",
+                     "other")
+STUCK_FLAG_H = 6.0     # a ship stuck under way this long (blocked, or waiting for room on the mesh) flags a jam
+
+
+def planned_stay(s, now):
+    """Lying out, or sailing to, an anchor stay of its own: one it entered the area with (the AIS anchor stays, before it
+    asks), or an inland craft's stop on its way. Input, the same for every strategy, not a wait the port causes: kept
+    apart in summary.json "waiting"."""
+    if s.state == State.ANCHORED:
+        return getattr(s, "anchor_until", 0.0) > now
+    return s.state == State.TO_ANCHORAGE and getattr(s, "inland_anchor_h", None) is not None
 
 
 class Route(list):
@@ -352,12 +373,17 @@ class PositionLog:
 class Simulation:
     def __init__(self, start="2026-10-21 00:00", days=7.0, seed=1, delays=True, warmup_days=2.0, background=True,
                  weather_mode="bootstrap", container_mode="replay", container_rate=1.0, bunching=True,
-                 routing="lanes", checks=False, vts="baseline", vts_options=None, background_rate=None):
+                 routing="lanes", checks=False, vts="baseline", vts_options=None, background_rate=None,
+                 pilots=None, pilot_base=None, pilot_on_call=None, events=None):
+        """pilots: the pilots on duty, one of services.PILOT_PRESETS (default services.PILOT_DEFAULT_PRESET);
+        pilot_base, pilot_on_call: {zone: n} overriding the preset's rostered pilots and on-call cap (MODEL.md §13.1);
+        events: the run's events, a surge or a disruption (scenario_events.py: texts or dicts)."""
         t0 = time.time()
         self.checks = checks                           # check the invariants every step (check_invariants)
         self.dt_min = DT_MIN
         strategy = strategies.load(vts, vts_options)   # the VTS strategy (src/strategies, docs/VTS_API.md): early,
                                                        # so a wrong name fails before the model is loaded
+        self.scenario = Scenario(events)               # the events (refused early when one makes no sense)
         self.start = pd.Timestamp(start, tz="UTC")
         self.n_steps = int(days * 24 * 60 / DT_MIN)
         self.warmup_min = warmup_days * 24 * 60
@@ -379,16 +405,23 @@ class Simulation:
         fg.bind_tide(self.tide)
         hours = int(len(times) * DT_MIN / 60) + 2
         self.weather = Weather.generate(self.start, hours, self.streams["weather"], mode=weather_mode)
+        # a storm (event) goes into the weather before the water follows it; the levels the planning is set on (the
+        # lowest and the usual high water of the run, which high waters count) are those without it, as in its twin
+        plain = None
+        if self.scenario.of("storm"):
+            plain = self.tide.levels(times, weather=self.weather.surge_input)[fg.labels["gauges"]].to_numpy()
+            self.scenario.apply_weather(self.weather, self.start)
         # water levels: tide + the surge the weather drives
         self.L = self.tide.levels(times, weather=self.weather.surge_input)[fg.labels["gauges"]].to_numpy()
+        plain = self.L if plain is None else plain
         self.A, self.const = fg._tide
         # the lowest water at every node over the whole run (tide + surge; the weights of A are >= 0, so this
         # is a lower bound): a route deep enough at this level is valid at any time, and in the docks it is
         # the dock level, not LAT (planning at LAT made every deep dock voyage tide-bound)
-        self.level_base = np.asarray(self.A @ self.L.min(axis=0)).ravel() + self.const
+        self.level_base = np.asarray(self.A @ plain.min(axis=0)).ravel() + self.const
         # the usual high water at every node: the median over the run of each tide's high water, so whether a
         # voyage can be made at all does not depend on the tide the run happens to start on
-        self.level_high = np.asarray(self.A @ np.median(maximum_filter1d(self.L, TIDE_CYCLE_STEPS, axis=0, mode="nearest"),
+        self.level_high = np.asarray(self.A @ np.median(maximum_filter1d(plain, TIDE_CYCLE_STEPS, axis=0, mode="nearest"),
                                                         axis=0)).ravel() + self.const
         # cells at a fixed level behind the locks (no tide term): UKC_DOCK_M applies there
         self.nontidal = np.diff(self.A.tocsr().indptr) == 0
@@ -406,7 +439,8 @@ class Simulation:
         g = fg.labels["gauges"].index("antwerpen.loodsgebouw")
         self.hw_series = self.L[:, g]
         h = self.hw_series                             # the high waters at Antwerp, minutes from the start
-        self.high_waters = (np.flatnonzero((h[1:-1] >= h[:-2]) & (h[1:-1] > h[2:]) & (h[1:-1] > np.percentile(h, 60))) + 1) * DT_MIN
+        self.high_waters = (np.flatnonzero((h[1:-1] >= h[:-2]) & (h[1:-1] > h[2:])
+                                           & (h[1:-1] > np.percentile(plain[:, g], 60))) + 1) * DT_MIN
         self.dock_speed_kn = 5.0
         # resources
         self.locks = {d["name"]: (n, d["lock"]) for n, d in self.graph.nodes(data=True) if d["type"] == "lock"}
@@ -414,8 +448,10 @@ class Simulation:
         for _, lock in self.locks.values():            # the durations of the code, not those the graph was built with
             lock.times = LockTimes()                   # (the cached graph holds each lock's own copy)
             lock.rng = self.streams["locks"]
+            lock.out_until = None
             for c in lock.chambers:
                 c.held = False
+        self.locks_out = {}                            # lock name -> minute it is back in service (event lock_out)
         self.anchorages = {name: self.graph.nodes[n]["anchorage"] for name, n in self.graph.graph["anchorages"].items()}
         self.anchorage_node = dict(self.graph.graph["anchorages"])
         self.terminals = {t["name"]: t["resource"] for t in self.graph.graph["terminals"]}
@@ -428,7 +464,11 @@ class Simulation:
         self.places = self.graph.graph["places"]
         self.exit_place = {self.places[e[5:]]["node"]: e[5:] for e in SEA_EXITS if e[5:] in self.places}
         self.destinations = self.graph.graph["destinations"]
-        self.pilots = PilotPool()
+        self.pilots = PilotPool(preset=pilots or SV.PILOT_DEFAULT_PRESET, base=pilot_base, on_call=pilot_on_call)
+        self.pilot_alerts = []                         # pilots on board one ship too long (PilotPool.long_on_board)
+        self.stuck_worst = (0.0, None, None)           # the longest a ship was stuck under way: (minutes, ship, minute)
+        from provenance import code_version
+        self.code = code_version()                     # the code this run is made with (summary.json "code")
         self.pilot_boats = pilot_boats()
         self.boatmen = boatmen()
         self.tugs = TugPool(self.places)
@@ -439,12 +479,17 @@ class Simulation:
         self.vts = VTS(self, strategy)
         for _, lock in self.locks.values():            # the lock planners' choices go through the VTS strategy
             lock.planner = self.vts
+        self.scenario.check(self, container_mode)
         self.generator = Generator(self.start, self.streams["arrivals"], delays=delays, background=background,
                                    container_mode=container_mode, rate_factor=container_rate, bunching=bunching,
                                    background_rate=background_rate,
                                    rng_attributes=self.streams["attributes"], rng_stays=self.streams["stays"],
                                    quay_m={name: sum(b - a for a, b in T.suitable_intervals(None, True))
-                                           for name, T in self.terminals.items()})
+                                           for name, T in self.terminals.items()},
+                                   surges=self.scenario.surges(), rng_surge=self.streams["surge_arrivals"],
+                                   rng_surge_attributes=self.streams["surge_attributes"])
+        for e in self.scenario.events:
+            log.info("event: %s", scenario_label(e.spec))
         self.at_sea = []                               # container ships slowed down at sea for their berth time
         self.lead_min = {}                             # planned minutes from entering the area to the berth
         self.n_entered = 0
@@ -473,9 +518,9 @@ class Simulation:
         self.t, self.k = 0.0, 0
         self.level_now = self._levels(0)
         self.vts.start()
-        log.info("simulation ready in %.0f s: %d steps, pilots %s, %d pilot boats, %d boatmen crews, %d tugs, VTS %s",
-                 time.time() - t0, self.n_steps, self.pilots.sizes, self.pilot_boats.n, self.boatmen.n, len(self.tugs.tugs),
-                 strategy.name)
+        log.info("simulation ready in %.0f s: %d steps, pilots %s (%s, on call %s), %d pilot boats, %d boatmen crews, "
+                 "%d tugs, VTS %s", time.time() - t0, self.n_steps, self.pilots.sizes, self.pilots.preset, self.pilots.cap,
+                 self.pilot_boats.n, self.boatmen.n, len(self.tugs.tugs), strategy.name)
 
     # ------------------------------------------------------------------ environment
     def _levels(self, k):
@@ -526,11 +571,35 @@ class Simulation:
         """Route at the run's lowest water (level None: valid at any time, cached), at a given level (tag
         names it, for the "failed this hour" memory), or, tide_bound, the deep channel for a ship that
         needs the tide somewhere: every cell it can pass at the usual high water, keeping to the deepest
-        water (cached: where it sails does not depend on when; the VTS tide check finds the time)."""
+        water (cached: where it sails does not depend on when; the VTS tide check finds the time). While a lock
+        is out of service (event lock_out) the route keeps off it where another way leads there."""
+        avoid = self.locks_avoided(ship)
+        if self.locks_out:
+            other = self.avoid_out_locks(avoid)
+            if set(other) != set(avoid):
+                r = self._route(start, target, ship, other, level, mask, lanes, tag, tide_bound)
+                if r is not None:
+                    return r
+        return self._route(start, target, ship, avoid, level, mask, lanes, tag, tide_bound)
+
+    def avoid_out_locks(self, avoid):
+        """The locks a route keeps off while some are out of service: those, and the ship's own draws less the
+        other lock of their pair and the locks of their complex, which it may then take (LOCK_COMPLEXES, TWIN_LOCKS)."""
+        out = set(self.locks_out)
+        free = set()
+        for a, b in TWIN_LOCKS:
+            if a in out or b in out:
+                free |= {a, b}
+        for complexes in LOCK_COMPLEXES:
+            names = {l for c in complexes for l in c}
+            if names & out:
+                free |= names
+        return tuple(sorted((set(avoid) - free) | out))
+
+    def _route(self, start, target, ship, avoid, level=None, mask=None, lanes=True, tag="now", tide_bound=False):
         fg = self.fg
         profile = self.lane_profile(ship) if lanes else None
         need, dock = self.needs(ship)
-        avoid = self.locks_avoided(ship)
         key = (start, target, need, dock, math.ceil(ship.loa / 25), math.ceil(ship.beam / 5), profile, avoid, ship.sea_going)
         if tide_bound:
             key += ("tide_bound",)
@@ -1260,9 +1329,10 @@ class Simulation:
             zone = z
         return zone
 
-    def pilot_plan(self, ship, route, now):
+    def pilot_plan(self, ship, route, now, kn=None):
         """The later pilot stretches of a voyage: [(zone, ETA)] at each change of pilot stretch along the
-        route, sailing at its planning speed plus LOCK_TRANSIT_MIN per lock before the change."""
+        route, sailing at its planning speed (or kn, a speed the VTS ordered) plus LOCK_TRANSIT_MIN per lock
+        before the change."""
         fg = self.fg
         r = np.asarray(route, dtype=np.int64)
         if len(r) < 2:
@@ -1270,8 +1340,89 @@ class Simulation:
         stretches = self.pilot_stretches(route)
         d = np.r_[0.0, np.cumsum(np.hypot(np.diff(fg.x[r]), np.diff(fg.y[r])))]
         locks = np.cumsum(self._is_lock[r])
-        v = ship.stw_kn("river", NR.planning_speed_kn) * 1852.0 / 60.0
+        v = (kn if kn else ship.stw_kn("river", NR.planning_speed_kn)) * 1852.0 / 60.0
         return [(z, now + d[i] / v + locks[i] * LOCK_TRANSIT_MIN) for z, i in stretches[1:]]
+
+    def pilot_wants(self, ship, route, now, first_zone=None):
+        """What a ship the VTS could clear but for its pilots would want of them: [(zone, n, minute)] for its first
+        stretch when not enough are free now and for each later stretch that cannot be booked for when it gets
+        there (none when only a pilot boat is short). For the pilot dispatcher (PilotPool.dispatch)."""
+        out = []
+        zone = first_zone or (self.first_pilot_zone(route) if route is not None else self.pilot_zone(ship.at))
+        n = ship.pilots_needed(zone)
+        if not self.pilots.available(zone, n, now, ship.id, self._pilot_rank(ship, now)):
+            out.append((zone, n, now))
+        if route is not None:
+            for z, eta in self.pilot_plan(ship, route, now):
+                at = self.book_time(eta, now)
+                if not self.pilots.can_book(z, ship.pilots_needed(z), at, now, ship.id):
+                    out.append((z, ship.pilots_needed(z), at))
+        return out
+
+    def retime_bookings(self, ship, now):
+        """A speed order changed when the ship reaches its later pilot stretches: its bookings move with it (they
+        were for its planning speed, so a ship slowed down left its booked pilots waiting, and an on-call pilot
+        called for nothing)."""
+        if not ship.needs_pilot or not any(ship.id in p.bookings for p in self.pilots.pilots):
+            return
+        if getattr(ship, "pending_route", None) is not None:       # cleared, boarding or unmooring
+            route = ship.pending_route
+        elif ship.full_route and ship.s is not None and ship.head is not None:
+            route = ship.full_route[ship.seg_start + int(np.searchsorted(ship.s, ship.head, side="right")) - 1:]
+        else:
+            return
+        seen = set()
+        for z, eta in self.pilot_plan(ship, route, now, kn=getattr(ship, "vts_speed_kn", None)):
+            if z not in seen:
+                seen.add(z)
+                self.pilots.retime(ship.id, z, self.book_time(eta, now), now)
+
+    def pilot_round(self, now):
+        """Once a planning round: the alert for a pilot kept on board one ship too long, and, when pilots can be
+        called in (services.PILOT_PRESETS), the calls and stand-downs of the pilot dispatcher."""
+        for p in self.pilots.long_on_board(now):
+            self.pilot_alerts.append({"t": now, "pilot": p.id, "ship": p.ship, "since": p.since})
+            log.warning("pilot %s has been on board %s for %.0f h", p.id, p.ship, (now - p.since) / 60.0)
+        if self.pilots.calling:
+            self.pilots.dispatch(now, self.pilot_demand(now))
+
+    def pilot_demand(self, now):
+        """What the pilot dispatcher sees coming within a call's delay and a round: {zone: [minute, ...]}, one entry
+        a pilot. Ships waiting under way for a pilot; ships the VTS could clear but for their pilots (from the
+        checks of this round: a ship the strategy holds on purpose is not one, unless it says when it will start,
+        Control.plan_start); departures at their berth (or at a port) due to be ready. Arrivals are not
+        anticipated: whether one can go depends on its berth, which the VTS knows only when it checks the ship."""
+        horizon = now + SV.PILOT_CALL_DELAY_MIN + PLAN_EVERY * DT_MIN
+        recent = now - PLAN_EVERY * DT_MIN
+        out = {}
+
+        def want(zone, n, t):
+            if zone is not None and n and t <= horizon:
+                out.setdefault(zone, []).extend([t] * n)
+
+        blocked = self.vts.pilot_blocked
+        for s in self.ships:
+            if not s.needs_pilot:
+                continue
+            st = s.state
+            if st == State.WAIT_PILOT:
+                zone = getattr(s, "wait_zone", None) or self.pilot_zone(s.cells[-1] if s.cells else s.route[-1])
+                n = s.pilots_needed(zone)
+                if not self.pilots.available(zone, n, now, s.id, self._pilot_rank(s, now)):
+                    want(zone, n, now)
+            elif getattr(s, "vts_req", False):
+                plan = getattr(s, "vts_plan_start", None)
+                rec = blocked.get(s.id)
+                if plan is not None and plan > now:
+                    zone = getattr(s, "vts_first_zone", None) or (self.pilot_zone(s.at) if s.at is not None else None)
+                    want(zone, s.pilots_needed(zone) if zone else 0, plan)
+                elif rec is not None and rec[0] >= recent:
+                    for zone, n, t in rec[1]:
+                        want(zone, n, t)
+            elif st in (State.AT_BERTH, State.DWELL_PORT) and s.timer is not None and s.at is not None:
+                zone = self.pilot_zone(s.at)
+                want(zone, s.pilots_needed(zone), now + max(s.timer, 0.0))
+        return out
 
     @staticmethod
     def book_time(eta, now):
@@ -1792,6 +1943,8 @@ class Simulation:
         if ship.lock_index >= 0:
             lock_node = ship.full_route[ship.lock_index]
             lock = self.lock_of_node[lock_node]
+            if lock.name in self.locks_out and self.divert_from_lock(ship, now):
+                return                                 # out of service: on by another lock (event lock_out)
             side = lock.side_of(ship.route[-1]) or "a"
             prio = 2 if ship.tide_dependent else 3 if ship.sea_going else 4     # (3: no lockage with it is held)
             prio = self.vts.lock_priority(ship, lock, prio)
@@ -2187,8 +2340,8 @@ class Simulation:
         has closed at the other side). It then sails in from the waiting place (LOCK_SAIL_IN_KN) and may enter
         once it is at the gate."""
         request, c = getattr(ship, "lock_request", None), getattr(ship, "lock_chamber", None)
-        if request is None or request.ready_at < math.inf:
-            return
+        if request is None or request.ready_at < math.inf or ship.lock in self.locks_out:
+            return                                     # (a lock out of service calls nobody in)
         side = request.from_side
         lock = self.locks[ship.lock][1]
         if request.priority <= HOLD_FREE_PRIORITY and not (c.side == side and c.state == "open"):
@@ -2233,6 +2386,49 @@ class Simulation:
             ship.note(now, "lock_chamber_changed", lock=lock.name, old=c.name, new=c2.name)
             return c2
         return c
+
+    # ------------------------------------------------------------------ a lock out of service (event lock_out)
+    def lock_out(self, name, until, now):
+        """The lock takes no ship in until minute `until` (a lockage under way is finished). The ships waiting for it
+        go on by another lock where one leads where they are going (divert_from_lock); the others wait for it."""
+        lock = self.locks[name][1]
+        lock.out_until = until
+        self.locks_out[name] = until
+        for ship in list(self.ships):
+            if ship.state == State.LOCK_QUEUE and ship.lock == name:
+                self.divert_from_lock(ship, now)
+
+    def lock_back(self, name, now):
+        lock = self.locks[name][1]
+        lock.out_until = None
+        self.locks_out.pop(name, None)
+
+    def divert_from_lock(self, ship, now):
+        """A ship at the waiting place of a lock out of service, or come to it, goes on from where it lies by a
+        voyage that keeps off every lock out of service, if there is one (the other lock of the pair, another of the
+        complex). True when it was sent on; False: it waits for the lock."""
+        queued = ship.state == State.LOCK_QUEUE
+        here = ship.queue_node if queued else (ship.cells[-1] if ship.cells else ship.route[-1])
+        target = ship.full_route[-1]
+        r = self.voyage_route(ship, here, target)
+        out_nodes = {self.locks[n][0] for n in self.locks_out}
+        if r is None or len(r) < 2 or any(n in out_nodes for n in r):
+            return False
+        old = ship.lock if queued else self.lock_of_node[ship.full_route[ship.lock_index]].name
+        if queued:
+            request, c = ship.lock_request, ship.lock_chamber
+            if c is not None and request is not None:
+                if request in c.queue[request.from_side]:
+                    c.queue[request.from_side].remove(request)
+                if c.reserved_for == ship.id:
+                    c.reserved_for = None
+            ship.lock, ship.lock_request, ship.lock_chamber = None, None, None
+        self.mover.release(ship)
+        to_anchor = getattr(ship, "inland_anchor_h", None) is not None and not ship.anchorage
+        self.sail(ship, r, State.TO_ANCHORAGE if to_anchor else State.SAILING, now)
+        via = self.lock_of_node[ship.full_route[ship.lock_index]].name if ship.lock_index >= 0 else None
+        ship.note(now, "lock_out_diverted", lock=old, via=via)
+        return True
 
     def _locks(self, now):
         for ship in self.ships:
@@ -2304,6 +2500,8 @@ class Simulation:
     # ------------------------------------------------------------------ the step
     def step(self):
         now = self.t
+        if self.scenario:
+            self.scenario.step(self, now)                                         # 0 events starting or ending
         self.level_now = self._levels(self.k)                                     # 1 environment
         due = [x for x in self.at_sea if x.spawn_t < now + DT_MIN]                # 2 arrivals
         if due:
@@ -2314,12 +2512,18 @@ class Simulation:
             self.enter(ship, now)
         if self.k % PLAN_EVERY == 0:                                              # 3 VTS
             self.vts.plan(now)
+            self.pilot_round(now)                                                 #   pilots called in, sent home
+        if self.pilots.calling:
+            self.pilots.maintain(now)                                             #   on-call pilots booked ahead
         self._locks(now)                                                          # 4 resources
         self._timers(now)
         for ship in self.ships:                                                   # ships waiting for room to start
             if getattr(ship, "waiting_space", False) and ship.state in MOVING + (State.SAILING,):
                 if self.mover.place(ship):
                     ship.waiting_space = False
+                    ship.space_steps = 0
+                else:
+                    ship.space_steps = getattr(ship, "space_steps", 0) + 1         # (a jam, summary "jam")
         sailing = [s for s in self.ships if s.state in MOVING and not getattr(s, "waiting_space", False)]
         arrived = self.mover.step(sailing, DT_MIN, self.k, self.streams["movement"])              # 5 movement
         for ship in sailing:
@@ -2393,6 +2597,14 @@ class Simulation:
         for pl in self.pilots.pilots:
             if pl.ship is not None and pl.ship not in active:
                 fail(f"pilot {pl.id} is on board {pl.ship}, which is not in the area")
+            if pl.ship is not None and (not pl.on_duty or pl.arrives_at > now):
+                fail(f"pilot {pl.id} is on board {pl.ship} before it is on duty")
+        # pilots on call: the rostered pool stays whole, and no more on-call pilots than the cap
+        for z, n in self.pilots.base.items():
+            if sum(1 for pl in self.pilots.pilots if pl.zone == z and not pl.on_call) != n:
+                fail(f"the rostered {z} pilots are not {n}")
+            if self.pilots.on_call_count(z) > self.pilots.cap.get(z, 0):
+                fail(f"more on-call {z} pilots than the cap of {self.pilots.cap.get(z, 0)}")
         for name, a in self.anchorages.items():
             for x in a.ships:
                 if x.ship_id not in active:
@@ -2417,6 +2629,22 @@ class Simulation:
 
     def _record(self, now):
         states = pd.Series([s.state.value for s in self.ships]).value_counts().to_dict() if self.ships else {}
+        # pilot ships waiting for clearance, by the reason they wait (CLEARANCE_REASONS)
+        reasons = dict.fromkeys(CLEARANCE_REASONS, 0)
+        for s in self.vts.requests:
+            if s.needs_pilot:
+                r = s.times.get("vts_wait_reason") or ("anchor_stay" if getattr(s, "anchor_until", 0.0) > now
+                                                       else "unchecked")
+                reasons[r if r in reasons else "other"] += 1
+        # ships stuck under way: steps without moving, or waiting for room on the mesh (a jam: summary "jam")
+        stuck = [(getattr(s, "space_steps", 0) if getattr(s, "waiting_space", False) else s.blocked_steps, s.id)
+                 for s in self.ships if s.state in MOVING]
+        worst = max(stuck, default=(0, None))
+        if worst[0] * DT_MIN > self.stuck_worst[0]:
+            self.stuck_worst = (worst[0] * DT_MIN, worst[1], now)
+        # every ship kept from going on (WAITING_STATES), planned anchor stays left out: the excess of an event run over
+        # its twin is read from these (resilience.py)
+        waiting = [s for s in self.ships if s.state in WAITING_STATES and not planned_stay(s, now)]
         row = {"t": now, "time": self.times[self.k], "ships": len(self.ships), **{f"n_{k}": v for k, v in states.items()},
                "vts_requests": len(self.vts.requests),
                "lock_queue": sum(c.waiting() for _, l in self.locks.values() for c in l.chambers),
@@ -2425,6 +2653,17 @@ class Simulation:
                "tugs_busy": self.tugs.busy(now), "pilot_boats_busy": self.pilot_boats.n - self.pilot_boats.available(now),
                "boatmen_busy": self.boatmen.n - self.boatmen.available(now),
                **{f"pilots_busy_{z}": self.pilots.busy(z, now) for z in self.pilots.sizes},
+               **{f"pilots_on_duty_{z}": self.pilots.on_duty(z, now) for z in self.pilots.sizes},
+               **{f"pilots_on_call_{z}": self.pilots.on_call_count(z) for z in self.pilots.sizes},
+               "n_wait_clearance_pilot": reasons["pilot"],
+               **{f"n_clearance_{r}": n for r, n in reasons.items()},
+               "n_planned_stay": sum(1 for s in self.ships if planned_stay(s, now)),
+               "waiting_pilot_ships": sum(1 for s in self.ships if s.needs_pilot and s.state in WAITING_STATES
+                                          and not planned_stay(s, now)),
+               "waiting_ships": len(waiting), "waiting_sea_going": sum(1 for s in waiting if s.sea_going),
+               "waiting_container": sum(1 for s in waiting if s.cls == "container"),
+               "event": self.scenario.in_force(now) if self.scenario else "",
+               "stuck_1h": sum(1 for n, _ in stuck if n * DT_MIN >= 60.0), "stuck_max_min": worst[0] * DT_MIN,
                **{f"free_quay_{k}": round(T.free_quay_m()) for k, T in self.terminals.items()},
                **{k: round(v, 3) for k, v in self.emissions.step.items()}}   # fuel and emissions this step (kg)
         self.series.append(row)
@@ -2546,7 +2785,8 @@ class Simulation:
                "start": str(self.start), "warmup_min": self.warmup_min, "step_min": DT_MIN,
                "ships_generated": len(ships),
                "removed_infeasible": int((how == "infeasible").sum()),
-               "ships_finished_after_warmup": len(done), "still_in_area": int((~ships.finished).sum())}
+               "ships_finished_after_warmup": len(done), "still_in_area": int((~ships.finished).sum()),
+               "code": getattr(self, "code", None)}
         cols = [c for c in ships.columns if c.startswith("min_")]
         per = {}
         for cls, g in done.groupby("class"):
@@ -2557,6 +2797,9 @@ class Simulation:
         out["utilisation_mean"] = {c: round(float(ts[c].mean()), 2) for c in ts.columns
                                    if c.endswith("_busy") or c.startswith("pilots_busy")}
         out["anchored_mean"] = round(float(ts.get("n_anchored", pd.Series([0])).fillna(0).mean()), 2)
+        out["pilots"] = self.pilot_summary(ts)
+        out["waiting"] = self.waiting_summary(ts)
+        out["jam"] = self.jam_summary(ts)
         # release valves: how often a rule was given up to keep the model moving, in all and per 1,000 ships
         fired = pd.Series([e["event"] for s in self.done + self.ships for e in s.log if e["event"] in RELEASE_VALVES]
                           + [e["event"] for e in self.events if e.get("event") in RELEASE_VALVES], dtype=object).value_counts()
@@ -2600,7 +2843,85 @@ class Simulation:
                                  "late_over_12h_share": round(float((late > 12).mean()), 3),
                                  "slowed_at_sea_h_mean": round(float(c.slowed_at_sea_min.fillna(0).mean() / 60), 2)}
         out["emissions"] = self.emission_summary(ships)
+        if self.scenario:                              # the run's events (scenario_events.py)
+            out["events"] = self.scenario.summary()
+            out["surge_ships"] = int(sum(1 for s in self.done + self.ships if getattr(s, "surge", False)))
         return out
+
+    def pilot_summary(self, ts):
+        """The pilots after the warm-up (MODEL.md §13.1): per zone the pilots busy (on board or returning) and on
+        duty at once, the calls, the on-call pilots' hours on duty (a call-out counted as PILOT_MIN_CALLOUT_MIN at
+        least) and on board, the share of the time all the on-call pilots allowed were out; the pilot boats; the
+        ship-hours spent waiting for a pilot (under way, and for clearance with "pilot" as the reason); alerts."""
+        pool, t0, t1 = self.pilots, self.warmup_min, self.t
+        after = ts[ts.t >= t0] if "t" in ts else ts
+        q = lambda s, p: round(float(np.percentile(s, p)), 1) if len(s) else None
+        overlap = lambda a, b: max(min(b, t1) - max(a, t0), 0.0)
+        out = {"preset": pool.preset, "call_delay_min": SV.PILOT_CALL_DELAY_MIN, "base": dict(pool.base),
+               "on_call_cap": {z: (None if v == math.inf else v) for z, v in pool.cap.items()}}
+        for z in pool.base:
+            busy = after.get(f"pilots_busy_{z}", pd.Series(dtype=float)).dropna()
+            duty = after.get(f"pilots_on_duty_{z}", pd.Series(dtype=float)).dropna()
+            on_call = after.get(f"pilots_on_call_{z}", pd.Series(dtype=float)).dropna()
+            spells = [(a, b) for zz, a, b in pool.spells if zz == z] + \
+                     [(p.called_at, t1) for p in pool.pilots if p.zone == z and p.on_call and p.on_duty]
+            paid = sum(max(b - a, SV.PILOT_MIN_CALLOUT_MIN) if a >= t0 else overlap(a, b) for a, b in spells if b > t0)
+            jobs = [(a, b) for zz, oc, a, b in pool.jobs if zz == z and oc] + \
+                   [(p.since, t1) for p in pool.pilots if p.zone == z and p.on_call and p.ship is not None]
+            cap = pool.cap.get(z, 0)
+            out[z] = {"busy_mean": round(float(busy.mean()), 2) if len(busy) else None,
+                      "busy_p50": q(busy, 50), "busy_p95": q(busy, 95), "busy_p99": q(busy, 99),
+                      "busy_max": int(busy.max()) if len(busy) else None,
+                      "on_duty_p95": q(duty, 95), "on_duty_max": int(duty.max()) if len(duty) else None,
+                      "on_call_p95": q(on_call, 95), "on_call_max": int(on_call.max()) if len(on_call) else None,
+                      "calls": sum(1 for zz, t, _ in pool.calls if zz == z and t >= t0),
+                      "on_call_paid_h": round(paid / 60.0, 1),
+                      "on_call_on_board_h": round(sum(overlap(a, b) for a, b in jobs) / 60.0, 1),
+                      "time_at_cap_share": (round(float((on_call >= cap).mean()), 4)
+                                            if 0 < cap < math.inf and len(on_call) else None)}
+        boats = after.get("pilot_boats_busy", pd.Series(dtype=float)).dropna()
+        out["boats"] = {"busy_p95": q(boats, 95),
+                        "time_all_busy_share": round(float((boats >= self.pilot_boats.n).mean()), 4) if len(boats) else None}
+        waiting = after.get("n_wait_pilot", pd.Series(0.0, index=after.index)).fillna(0) + \
+            after.get("n_wait_clearance_pilot", pd.Series(0.0, index=after.index)).fillna(0)
+        out["ship_hours_waiting_for_pilot"] = round(float(waiting.sum()) * DT_MIN / 60.0, 1)
+        out["alerts"] = {"on_board_over_24h": len(self.pilot_alerts)}
+        return out
+
+    def waiting_summary(self, ts):
+        """The time ships were kept from going on after the warm-up, in ship-hours, from the series (every ship in the
+        area, finished or not, so a strategy that leaves ships waiting at the end gains nothing by it): by state
+        (WAITING_STATES) and in all; the planned anchor stays among them (planned_stay: input, the same for every
+        strategy); the total less those, in all and a day, for every ship and for the pilot ships alone; and the pilot
+        ships' wait for clearance by its reason (CLEARANCE_REASONS: "strategy" is a ship held on purpose by the
+        strategy). The figures every strategy is compared on are those less the stays: a hold of the strategy's own is
+        not a wait for a pilot, but it is a wait."""
+        after = ts[ts.t >= self.warmup_min] if "t" in ts else ts
+        hours = lambda col: round(float(after[col].fillna(0).sum()) * DT_MIN / 60.0, 1) if col in after else 0.0
+        days = max(len(after) * DT_MIN / 1440.0, 1e-9)
+        by_state = {st.value: hours(f"n_{st.value}") for st in WAITING_STATES}
+        total, stays, pilot_ships = round(sum(by_state.values()), 1), hours("n_planned_stay"), hours("waiting_pilot_ships")
+        return {"ship_hours": {**by_state, "total": total},
+                "planned_stays_ship_hours": stays,
+                "total_less_stays_ship_hours": round(total - stays, 1),
+                "total_less_stays_per_day": round((total - stays) / days, 1),
+                "pilot_ships_less_stays_ship_hours": pilot_ships,
+                "pilot_ships_less_stays_per_day": round(pilot_ships / days, 1),
+                "clearance_by_reason_ship_hours": {r: hours(f"n_clearance_{r}") for r in CLEARANCE_REASONS}}
+
+    def jam_summary(self, ts):
+        """Ships stuck under way (not moving, or waiting for room on the mesh after a lock or a berth): after the warm-up
+        the ship-hours stuck for an hour or more and the most stuck at once; over the whole run the longest stuck, which
+        ship and the day that spell ended (or the run did); flag: someone was stuck for STUCK_FLAG_H or more, a jam to
+        look at before reading the run."""
+        after = ts[ts.t >= self.warmup_min] if "t" in ts else ts
+        col = after.get("stuck_1h", pd.Series(dtype=float)).fillna(0)
+        longest, ship, at = self.stuck_worst
+        return {"stuck_over_1h_ship_hours": round(float(col.sum()) * DT_MIN / 60.0, 1),
+                "stuck_over_1h_max_at_once": int(col.max()) if len(col) else 0,
+                "longest_stuck_h": round(longest / 60.0, 1), "longest_stuck_ship": ship,
+                "longest_stuck_until_day": None if at is None else round(at / 1440.0, 2),
+                "flag": bool(longest >= STUCK_FLAG_H * 60.0)}
 
     def emission_summary(self, ships):
         """Fuel and exhaust emissions (emissions.py): in the area after the warm-up (by the time they were emitted,

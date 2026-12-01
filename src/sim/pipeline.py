@@ -5,7 +5,8 @@ A run without a label is named <strategy>-<date>-<time>. A label already used is
 not a sequence, so runs made on different branches with different labels merge without conflicts. (Runs from before
 this, 0001 to 0051, keep their numbers.)
 
-    config.json      the settings it was run with
+    config.json      the settings it was run with, and the code it was set up with (git commit, branch, changes
+                     not committed: provenance.py; summary.json has the code it ran with)
     status.json      queued / running / building viewer / done / stopped / failed, with progress and timings
                      (stopped: stopped from the setup page; saved and given a viewer like a finished run)
     run.log          the simulation's log (status lines, warnings)
@@ -58,6 +59,11 @@ DEFAULTS = {
     "vts": "baseline",                 # the VTS strategy (src/strategies, docs/VTS_API.md): a name, "module:Class"
                                        # or "path/file.py:Class"
     "vts_options": {},                 # options passed to the strategy (its constructor)
+    "pilots": "standard",              # the pilots on duty (services.PILOT_PRESETS, MODEL.md §13.1): fixed (every pilot
+                                       # on duty), standard (a roster and on-call pilots up to the fixed pool),
+                                       # elastic (no cap on the on-call pilots), scarce (the roster alone)
+    "events": [],                      # the run's events (scenario_events.py): a traffic surge, pilotage stopped, a storm,
+                                       # a lock out of service, as "kind:key=value,..." or dicts
     "max_minutes": 60.0,               # stop (and save) after this much wall-clock time
     "progress_hours": 2.0,             # simulated hours between status lines
     "viewer": False,                   # build the interactive viewer at the end (large: 6 to 115 MB)
@@ -88,6 +94,11 @@ def clean_config(cfg: dict) -> dict:
         raise ValueError("weather must be bootstrap or replay")
     if out["routing"] not in ("lanes", "shortest"):
         raise ValueError("routing must be lanes or shortest")
+    sys.path.insert(0, str(ROOT / "src" / "agents"))
+    from services import PILOT_PRESETS
+    out["pilots"] = str(out["pilots"]).strip().lower()
+    if out["pilots"] not in PILOT_PRESETS:
+        raise ValueError(f"pilots must be one of {', '.join(PILOT_PRESETS)}")
     if out["containers"] not in ("replay", "weeks", "nhpp"):
         raise ValueError("containers must be replay, weeks or nhpp")
     if not out["days"] > 0:
@@ -100,6 +111,14 @@ def clean_config(cfg: dict) -> dict:
         raise ValueError("other traffic rate must be between 0 and 5")
     if out["max_minutes"] <= 0:
         raise ValueError("max minutes must be positive")
+    from scenario_events import parse_all as parse_events
+    events = out["events"]
+    if isinstance(events, str):
+        events = [s for s in events.splitlines() if s.strip()]
+    out["events"] = parse_events(events)       # ValueError for an event that makes no sense
+    for e in out["events"]:
+        if e["day"] >= out["days"]:
+            raise ValueError(f"event {e['kind']} starts on day {e['day']:g}, after the run's {out['days']:g} days")
     return out
 
 
@@ -140,6 +159,8 @@ def run_ids():
 def new_run(cfg: dict) -> Path:
     """Create the run's folder (named by its label) with its config and a queued status; returns its path."""
     path = new_folder(RUNS, cfg.get("label"), cfg.get("vts") or "run")
+    from provenance import code_version
+    cfg = {**cfg, "code": code_version()}      # the code when it was set up (summary.json: when it ran)
     (path / "config.json").write_text(json.dumps(cfg, indent=2))
     write_status(path, state="queued", created=now_iso(), progress=0.0)
     write_index()
@@ -211,7 +232,9 @@ def execute(path: Path) -> dict:
         sim = engine.Simulation(cfg["start"], cfg["days"], cfg["seed"], cfg["delays"], cfg["warmup"], cfg["background"],
                                 weather_mode=cfg["weather"], container_mode=cfg["containers"],
                                 container_rate=cfg["container_rate"], bunching=cfg["bunching"], routing=cfg["routing"],
-                                vts=cfg["vts"], vts_options=cfg["vts_options"], background_rate=cfg["background_rate"])
+                                vts=cfg["vts"], vts_options=cfg["vts_options"], background_rate=cfg["background_rate"],
+                                pilots=cfg.get("pilots") or "fixed",     # a run queued before the presets: fixed
+                                events=cfg.get("events") or None)
         write_status(path, state="running")
         stop = path / STOP_FILE
         sim.run(cfg["progress_hours"], cfg["max_minutes"], should_stop=stop.exists)
@@ -332,6 +355,12 @@ def parser():
                    help="the VTS strategy: a name from src/strategies, module:Class or file.py:Class (docs/VTS_API.md)")
     p.add_argument("--vts-option", action="append", default=[], metavar="KEY=VALUE",
                    help="an option for the strategy (VALUE read as JSON where it can be); may be given several times")
+    p.add_argument("--pilots", choices=("fixed", "standard", "elastic", "scarce"), default=DEFAULTS["pilots"],
+                   help="the pilots on duty: fixed (every pilot of the AIS-sized pool on duty), standard (a roster and "
+                        "on-call pilots up to that pool), elastic (on-call pilots without a cap), scarce (the roster alone)")
+    p.add_argument("--event", action="append", default=[], metavar="KIND:KEY=VALUE,...",
+                   help="an event of the run (sim/scenario_events.py): traffic_surge, pilots_off, storm, lock_out, e.g. "
+                        "storm:day=14,hours=24,bft=9; may be given several times")
     p.add_argument("--progress-hours", type=float, default=DEFAULTS["progress_hours"], help="simulated hours between status lines")
     p.add_argument("--max-minutes", type=float, default=DEFAULTS["max_minutes"], help="stop (and save) after this much wall-clock time")
     p.add_argument("--run-dir", type=Path, help="run an existing, queued run folder (used by the setup page)")
@@ -351,7 +380,8 @@ def main():
                "weather": a.weather, "containers": a.containers, "container_rate": a.container_rate,
                "bunching": not a.no_bunching, "delays": not a.no_delays, "background": not a.no_background,
                "background_rate": a.background_rate,
-               "routing": a.routing, "vts": a.vts, "vts_options": parse_options(a.vts_option),
+               "routing": a.routing, "vts": a.vts, "vts_options": parse_options(a.vts_option), "pilots": a.pilots,
+               "events": a.event,
                "max_minutes": a.max_minutes, "progress_hours": a.progress_hours, "viewer": a.viewer or a.open}
         try:
             path = new_run(clean_config(cfg))

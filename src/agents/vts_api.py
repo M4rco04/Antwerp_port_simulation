@@ -33,7 +33,9 @@ from dataclasses import dataclass, field
 # the levers a strategy may declare (Strategy.levers): recorded in the run's summary, so results can be grouped by
 # what a strategy was allowed to decide (the authority tiers of docs/VTS_API.md)
 LEVERS = ("clearance", "arrival_time", "berth", "quay_position", "anchorage", "exit", "lock_route", "pilots",
-          "tugs", "lock_chamber", "lock_priority", "lockage", "speed", "rank", "restriction")
+          "tugs", "lock_chamber", "lock_priority", "lockage", "speed", "rank", "restriction", "pilot_calls")
+# pilot_calls is the one lever a strategy must declare (Strategy.levers) before using it (Control.call_pilots refuses
+# otherwise): calling pilots in is staffing, a cost of its own, so a strategy that does it is grouped apart
 MIN_SPEED_KN = 3.0                  # the slowest speed through the water the VTS may order (steerage way, assumed)
 ARRIVAL_DELAY_MAX_MIN = 48 * 60.0   # the longest a ship may be held at sea before it enters the area
 RESTRICTION_MAX_MIN = 24 * 60.0     # a restriction ends at most this long after it is made (it can be renewed)
@@ -203,7 +205,8 @@ class ShipView:
     waiting = property(lambda self: bool(getattr(self._s, "vts_req", False)))     # in the VTS queue now
     request_t = property(lambda self: self._s.request_t)                           # when it asked (this voyage)
     request_kind = property(lambda self: getattr(self._s, "vts_kind", None))       # go / unmoor / hop / resume
-    wait_reason = property(lambda self: self._s.times.get("vts_wait_reason"))      # the last check it failed
+    wait_reason = property(lambda self: self._s.times.get("vts_wait_reason"))      # the last check it failed, or
+                                                                                   # "strategy": held on purpose
     at_station = property(lambda self: bool(getattr(self._s, "at_station", False)))  # an arrival off the station
 
     @property
@@ -297,12 +300,46 @@ class View:
 
     # resources
     def pilots_free(self, zone):
-        """Pilots of a zone ("sea", "river", "dock") free now (not on board, back from their last job)."""
+        """Pilots of a zone ("sea", "river", "dock") free now (on duty, not on board, back from their last job); none
+        while the zone's pilotage is stopped (event pilots_off)."""
         sim = self._sim
-        return sum(1 for p in sim.pilots.pilots if p.zone == zone and p.ship is None and p.free_at <= sim.t)
+        if sim.pilots.off(zone, sim.t):
+            return 0
+        return sum(1 for p in sim.pilots.pilots
+                   if p.zone == zone and p.on_duty and p.ship is None and p.free_at <= sim.t)
 
     def pilots_total(self, zone):
-        return self._sim.pilots.sizes.get(zone, 0)
+        """The most pilots of a zone that can be on duty: the rostered ones and the on-call cap (math.inf: no cap)."""
+        pool = self._sim.pilots
+        return pool.base.get(zone, 0) + pool.cap.get(zone, 0)
+
+    def pilots_on_duty(self, zone):
+        """Pilots of a zone on duty and there now (rostered, and on-call pilots that have come)."""
+        return self._sim.pilots.on_duty(zone, self._sim.t)
+
+    def pilots_arriving(self, zone):
+        """Minutes until each on-call pilot of a zone called and on its way is ready, soonest first."""
+        return self._sim.pilots.arriving(zone, self._sim.t)
+
+    def pilots_callable(self, zone):
+        """How many more on-call pilots of a zone could be called now: 0 when pilots are not called in (the
+        "fixed" and "scarce" pilots), math.inf when there is no cap ("elastic"). The engine calls them
+        (MODEL.md §13.1); a strategy can call them ahead only with the pilot_calls lever (Control.call_pilots). None
+        while the zone's pilotage is stopped (event pilots_off)."""
+        if self._sim.pilots.off(zone, self._sim.t):
+            return 0
+        return self._sim.pilots.callable(zone)
+
+    @property
+    def pilot_call_delay_min(self):
+        """Minutes from calling an on-call pilot to it being ready."""
+        import services
+        return float(services.PILOT_CALL_DELAY_MIN)
+
+    def pilot_wait_min(self, zone, n=1, calls=True):
+        """Minutes until n pilots of a zone can take a new job: free now (0), back from a job, on their way, then
+        (calls) called now, a call's delay away. math.inf when there are not n even so."""
+        return self._sim.pilots.wait_min(zone, n, self._sim.t, calls=calls)
 
     def pilot_boats_free(self):
         return self._sim.pilot_boats.available(self._sim.t)
@@ -353,6 +390,14 @@ class View:
         lock_of = self._sim.lock_of_node
         return [(lock_of[n].name, i) for i, n in enumerate(route) if n in lock_of]
 
+    def lock_side(self, route, i):
+        """The side ("a" or "b") a ship sailing the route comes to the lock at route[i] from (an index of
+        route_locks), as the engine will queue it there; None if route[i] is not a lock."""
+        lock = self._sim.lock_of_node.get(route[i]) if 0 <= i < len(route) else None
+        if lock is None:
+            return None
+        return (lock.side_of(route[i - 1]) if i > 0 else None) or "a"
+
     def pilot_zones(self, route):
         """The pilot stretches of a route: [(zone, index in the route where it starts)], the first at 0 (MODEL.md §13.1)."""
         return list(self._sim.pilot_stretches(route))
@@ -382,6 +427,13 @@ class View:
         """The restrictions in force or to come."""
         return [r for r in self._vts.restrictions.values() if r.until > self._sim.t]
 
+    def events(self):
+        """The run's events (a traffic surge, pilotage stopped, a storm, a lock out of service: sim/scenario_events.py)
+        that have started, each a dict with its kind and settings, start_min, end_min and in_force. Known from its
+        start, with its end; not before (a storm is seen coming in weather(minute))."""
+        scenario = getattr(self._sim, "scenario", None)
+        return scenario.known(self._sim.t) if scenario else []
+
 
 class Control:
     """The orders a strategy gives. Each is checked; a refused order changes nothing and returns
@@ -406,6 +458,26 @@ class Control:
     def recheck(self, ship, at):
         """Call on_request for this waiting ship again at minute `at` (the next step at the earliest)."""
         return self._vts.c_recheck(ship, at)
+
+    def hold(self, ship, why=None):
+        """Say that a waiting pilot ship is held on purpose this round (it may well pass the checks): its wait is
+        counted as the strategy's ("strategy" in summary.json "waiting", ShipView.wait_reason), not as a wait for a
+        pilot or the tide, and a change is noted with `why`. Bookkeeping only: the ship stays in the queue either way.
+        A ship whose check() passed and that is not cleared counts as held without it."""
+        return self._vts.c_hold(ship, why)
+
+    def plan_start(self, ship, at):
+        """Say when a waiting ship held on purpose is to start (minute `at`, None: no plan): the engine calls its
+        pilot in for then rather than now. It is information for the pilot dispatcher, not an order: the ship is
+        still cleared with clear(). A ship held without one is not taken for a ship short of a pilot, so no
+        pilot is called for it until a clearance of it fails for want of one (MODEL.md §13.1)."""
+        return self._vts.c_plan_start(ship, at)
+
+    def call_pilots(self, zone, n, at=None):
+        """Call n on-call pilots of a zone to be ready at minute `at` (default: as soon as a call can be met, a
+        call's delay from now); they stay on duty until the engine sends them home. Only with the pilot_calls
+        lever declared (Strategy.levers), and only as many as the cap leaves. Result.value: how many."""
+        return self._vts.c_call_pilots(zone, n, at)
 
     def wait_at_sea(self, ship, max_min):
         """An arrival at the pilot station that is not cleared waits off it, in the area but not at anchor (a

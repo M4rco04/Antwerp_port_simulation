@@ -7,6 +7,7 @@ can check them, the toll lowers the social cost, and the fuel and lock estimates
 from __future__ import annotations
 
 import itertools
+import math
 import sys
 from pathlib import Path
 
@@ -217,6 +218,23 @@ def test_a_quay_position_at_the_end_of_a_free_stretch_can_be_booked():
     assert T.moor("C", 10.0, 0.0, s0=b + 1.0, arrived=False) is None   # a position off the free quay is still refused
 
 
+def test_a_ship_booked_next_to_another_finds_its_quay_clear():
+    # best fit books a ship at the start of a free stretch, a full gap after the ship before it; s0 - gap then came
+    # back a rounding error short of that ship's end, and the ship arriving second waited alongside for the other's
+    # whole stay (C4873: 62 h at DP World with two river pilots and two tugs, chk_x1.5_baseline_fixed seed 5)
+    from terminals import Moored, Terminal
+    T = Terminal("T", "T", [(0.0, 0.0), (2000.0, 0.0)], 2000.0, 2000.0, 16.0, 8, 25.0)
+    end = 490.14285714285717
+    assert (end + T.gap_m) - T.gap_m < end                         # the rounding error this is about
+    T.ships.append(Moored("A", 341.0, end - 341.0, end, 0.0, arrived=False))   # booked, still on its way
+    s0 = T.find_position(270.0, sea_going=False)
+    assert s0 == pytest.approx(end + T.gap_m)                      # best fit: right after A and its gap
+    assert T.moor("B", 270.0, 0.0, s0=s0) is not None              # B comes first and moors
+    assert T.quay_clear("A")                                       # A's quay is clear: B lies a full gap away
+    T.ships.append(Moored("C", 100.0, end - 50.0, end + 50.0, 0.0))     # a ship really on A's quay
+    assert not T.quay_clear("A")
+
+
 class OrderView:
     """What strategy 2's order and quay planning read of the view."""
     now = 600.0
@@ -306,3 +324,50 @@ def test_a_sea_going_ship_counts_only_the_sea_going_ships_queued_before_it():
     s1 = strategies.load("local_lookahead")
     s1.start()
     assert s.lock_entry(m, "Kreekrak", "a", barge, 3, 0) == s1.lock_entry(m, "Kreekrak", "a", barge, 3, 0)
+
+
+class PilotView:
+    """A view with only what S1's pilot reserve reads."""
+
+    def __init__(self, free, arriving=(), callable_=0, delay=60.0, boats=8):
+        self._free, self._arriving, self._callable, self._delay, self._boats = free, list(arriving), callable_, delay, boats
+
+    def pilots_free(self, zone):
+        return self._free
+
+    def pilots_arriving(self, zone):
+        return self._arriving
+
+    def pilots_callable(self, zone):
+        return self._callable
+
+    @property
+    def pilot_call_delay_min(self):
+        return self._delay
+
+    def pilot_boats_free(self):
+        return self._boats
+
+
+def test_local_lookahead_keeps_chambers_closed_by_default():
+    s = strategies.load("local_lookahead")
+    s.start()
+    assert not s.on["lookahead"] and all(s.on[k] for k in ("balance", "sea_wait", "index", "reserve", "chamber", "jit"))
+    s = strategies.load("local_lookahead", {"lookahead": True})
+    s.start()
+    assert s.on["lookahead"]
+
+
+def test_the_pilot_reserve_counts_the_pilots_that_can_still_be_called():
+    s = strategies.load("local_lookahead")
+    s.start()
+    s.view = PilotView(free=1)                                # fixed pilots: as before, 1 free <= 2 kept back
+    assert s.short_of()
+    s.view = PilotView(free=1, callable_=5)                   # five more can be called within the window
+    assert not s.short_of()
+    s.view = PilotView(free=1, callable_=5, delay=120.0)      # ... but not in time for the tide (window 90 min)
+    assert s.short_of()
+    s.view = PilotView(free=1, arriving=[30.0, 200.0])        # one on its way comes in time
+    assert s.pilots_at_hand("river") == 2 and s.short_of()
+    s.view = PilotView(free=1, callable_=math.inf)            # elastic: never short of pilots
+    assert not s.short_of()

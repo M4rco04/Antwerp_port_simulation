@@ -44,7 +44,8 @@ off its starboard side. In restricted visibility ships slow down (weather_gates.
 A ship blocked for REROUTE_AFTER steps looks for a way round the other hulls (overtaking, getting
 out of a head-on blockage); routes keep to starboard. A head-on or crossing deadlock with no way
 round first makes them stand aside (SIDESTEP_AFTER), as far as there is water for it; only with no room
-for that either do the two ships pass after DEADLOCK_AFTER steps (logged as squeeze_past); so does a knot of
+for that either do the two ships pass after DEADLOCK_AFTER steps (logged as squeeze_past; neither is then held to
+the overtaking rules against the other); so does a knot of
 several stuck ships (a ship blocked that long by a ship that is itself stuck under way passes it and
 the other stuck ships on its way ahead). A ship stuck LANE_FREE_AFTER steps detours without the lanes.
 """
@@ -544,7 +545,10 @@ class Mover:
     def overtaking_violation(self, ship, new_head):
         """A ship sailing the same way that this move would overtake against the rules: an
         overtaking ban in a regulated stretch (regs §6), or on its starboard side where the local rule
-        says port (regs §5.4: river, docks, canals). Returns (other, why) or None."""
+        says port (regs §5.4: river, docks, canals). Returns (other, why) or None. Not a ship this one
+        may pass after a deadlock (self.allow, _deadlocks): with only the hulls let through, two craft out
+        of one Terneuzen lockage left side by side, each on the other's starboard side, refused each other
+        every move for 45 h, with 110 ships stopped behind them (a run at 1.5 times the traffic, 2026-11-29)."""
         if new_head <= ship.head + 1e-6:
             return None
         p_old, p_new = self._xy(ship, [ship.head])[0], self._xy(ship, [new_head])[0]
@@ -565,8 +569,9 @@ class Mover:
         if not near.any():
             return None
         near = set(np.flatnonzero(near).tolist())
+        allowed = self.allow.get(self._key(ship), ())             # ships it may pass after a deadlock
         for k, other in self.ships.items():
-            if k not in near or other is ship or other.state.value not in UNDER_WAY:
+            if k not in near or other is ship or other.state.value not in UNDER_WAY or k in allowed:
                 continue
             line = self.lines[k]
             oh, ot = line[-1], line[0]
@@ -631,7 +636,8 @@ class Mover:
 
     def _deadlocks(self, sailing):
         """Deadlocks with no way round, after a ship has been blocked DEADLOCK_AFTER steps: it may pass
-        its blocker, and every other stuck ship on its way ahead, this step. A pair pointing at each
+        its blocker, and every other stuck ship on its way ahead, this step (their hulls: conflict; and the
+        overtaking rules: overtaking_violation). A pair pointing at each
         other is one case; a knot (ships stopped across each other's way, several abreast, queues
         behind them) is the general one: whenever the blocker is itself stuck under way. Ships
         waiting at a lock or a berth are a queue, not a knot, and are not passed."""

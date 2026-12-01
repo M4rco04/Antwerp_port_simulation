@@ -35,8 +35,18 @@ SCENARIOS = {          # docs/strategies/run_plan.md: the same container process
 }
 MAX_WORKERS = 3                                    # the most that has run without running out of memory
 
-# what the comparison shows: (column of replications.csv, label, unit); classes are added below
+# what the comparison shows: (column of replications.csv, label, unit); classes are added below. The resilience.*
+# columns come from resilience.csv, in a set run with events (replicate.py --event): what the event did against the twin
 METRICS = [
+    ("resilience.excess_ship_h.all", "Event: extra ship-hours waiting against the twin", "ship-hours"),
+    ("resilience.excess_ship_h.sea_going", "Event: extra ship-hours waiting, sea-going ships", "ship-hours"),
+    ("resilience.peak_excess", "Event: most extra ships waiting at once", "ships"),
+    ("resilience.recovery_h", "Event: hours from its end until the waiting is back to the twin's", "h"),
+    ("resilience.recovered", "Event: seeds that recovered before the run ended", "share"),
+    ("resilience.extra_fuel_t", "Event: extra fuel against the twin", "t"),
+    ("resilience.on_call_paid_h", "Event: extra on-call pilot-hours", "pilot-hours"),
+    ("resilience.containers.extra_delay_h_mean", "Event: extra delay of the container ships due from its start", "h"),
+    ("resilience.silent.next_call_dropped", "Event: calls dropped (ships gone elsewhere)", "calls"),
     ("anchored_mean", "Ships at anchor (mean)", "ships"),
     ("containers.berth_delay_h_mean", "Container berth delay, mean", "h"),
     ("containers.late_over_2h_share", "Containers more than 2 h late", "share"),
@@ -46,6 +56,18 @@ METRICS = [
     ("emissions.after_warmup_per_day.nox_t", "NOₓ in the area", "t/day"),
     ("utilisation_mean.pilot_boats_busy", "Pilot boats busy (mean)", "boats"),
     ("utilisation_mean.pilots_busy_river", "River pilots busy (mean)", "pilots"),
+    ("pilots.river.busy_p95", "River pilots busy (95th percentile)", "pilots"),
+    ("pilots.river.on_duty_max", "River pilots on duty (most)", "pilots"),
+    ("pilots.river.on_call_paid_h", "River pilots called in", "pilot-hours"),
+    ("pilots.sea.on_call_paid_h", "Sea pilots called in", "pilot-hours"),
+    ("pilots.dock.on_call_paid_h", "Dock pilots called in", "pilot-hours"),
+    ("pilots.ship_hours_waiting_for_pilot", "Ships waiting for a pilot", "ship-hours"),
+    ("waiting.total_less_stays_per_day", "All ships waiting (clearance, anchor, pilot, lock queue; planned anchor "
+     "stays left out)", "ship-hours/day"),
+    ("waiting.pilot_ships_less_stays_per_day", "Pilot ships waiting (planned anchor stays left out)", "ship-hours/day"),
+    ("waiting.clearance_by_reason_ship_hours.strategy", "Pilot ships held by the strategy", "ship-hours"),
+    ("jam.flag", "Seeds with a ship stuck 6 h or more (look first)", "share"),
+    ("jam.longest_stuck_h", "Longest a ship was stuck under way", "h"),
     ("silent.anchorage_full", "Anchorage full (hidden shortage)", "events"),
     ("removed_infeasible", "Ships removed (infeasible)", "ships"),
 ]
@@ -130,13 +152,29 @@ def clean(body, available):
         raise ValueError("replications: 1 to 20")
     if not 1 <= workers <= MAX_WORKERS:
         raise ValueError(f"replications at once: 1 to {MAX_WORKERS} (memory)")
+    pilots = str(body.get("pilots") or "standard").strip().lower()     # the pilots on duty (MODEL.md §13.1)
+    if pilots not in ("fixed", "standard", "elastic", "scarce"):
+        raise ValueError("pilots: fixed, standard, elastic or scarce")
     options = body.get("options") or {}
     if not isinstance(options, dict):
         raise ValueError("options must be {strategy: {key: value}}")
+    # events of the runs (sim/scenario_events.py), one per line: each seed's twin then runs beside it
+    sys.path.insert(0, str(ROOT / "src" / "sim"))
+    from scenario_events import parse_all as parse_events
+    events = body.get("events") or []
+    if isinstance(events, str):
+        events = [s.strip() for s in events.splitlines() if s.strip()]
+    events = parse_events(events)
+    for e in events:
+        if e["day"] >= days:
+            raise ValueError(f"event {e['kind']} starts on day {e['day']:g}, after the run's {days:g} days")
+    if events and traffic.get("containers") != "nhpp" and any("container" in e.get("classes", "").split("+") for e in events):
+        raise ValueError("a traffic surge of container ships needs the nhpp container mode")
     return {"label": str(body.get("label") or "").strip(), "scenario": scenario, **traffic, "days": days,
             "warmup": warmup, "reps": reps, "seed": seed, "workers": workers,
             "start": str(body.get("start") or "2026-10-21 00:00"), "weather": body.get("weather", "bootstrap"),
-            "strategies": strategies, "options": {k: v for k, v in options.items() if k in strategies}}
+            "strategies": strategies, "options": {k: v for k, v in options.items() if k in strategies},
+            "pilots": pilots, "events": events}
 
 
 def create(settings):
@@ -161,10 +199,18 @@ def command(settings, item, eval_label):
            "--reps", str(s["reps"]), "--seed", str(s["seed"]), "--workers", str(s["workers"]),
            "--start", s["start"], "--weather", s["weather"], "--containers", s["containers"],
            "--container-rate", str(s["container_rate"]), "--background-rate", str(s["background_rate"]),
+           "--pilots", s.get("pilots") or "fixed",            # a plan made before the presets: every pilot on duty
            "--no-validation",                                 # the comparison reads the summary only (METRICS)
            "--vts", item["strategy"]]
     for k, v in (item.get("options") or {}).items():
         cmd += ["--vts-option", f"{k}={json.dumps(v)}"]
+    if s.get("events"):                                 # the events, and with them each seed's twin (replicate.py)
+        sys.path.insert(0, str(ROOT / "src" / "sim"))
+        from scenario_events import text as event_text
+        for e in s["events"]:
+            cmd += ["--event", event_text(e)]
+    if item.get("resume"):                              # keep the seeds a stopped attempt finished
+        cmd.append("--resume")
     return cmd
 
 
@@ -274,7 +320,11 @@ def compare(eid):
         if it["state"] == "done" and it["replication"]:
             f = REPLICATIONS / it["replication"] / "replications.csv"
             if f.is_file():
-                reps[it["strategy"]] = pd.read_csv(f).set_index("seed")
+                df = pd.read_csv(f).set_index("seed")
+                r = f.parent / "resilience.csv"            # a set with events: what they did against the twins
+                if r.is_file():
+                    df = df.join(pd.read_csv(r).set_index("seed").add_prefix("resilience."), how="left")
+                reps[it["strategy"]] = df
     metrics = list(METRICS) + [(f"{c}.{k}", f"{c.replace('_', ' ')}: {lab}", "h") for c in CLASSES for k, lab in PER_CLASS]
     base = reps.get("baseline")
     rows = []
@@ -300,4 +350,8 @@ def compare(eid):
             row["strategies"][name] = cell
         rows.append(row)
     names = [it["strategy"] for it in plan["items"] if it["strategy"] in reps and it["strategy"] != "baseline"]
-    return {"id": eid, "label": plan["label"], "strategies": names, "has_baseline": base is not None, "rows": rows}
+    # the code each set was made with (replications.csv "code", provenance.py): sets of different code do not compare
+    codes = {name: sorted({str(c) for c in df["code"].dropna()}) for name, df in reps.items() if "code" in df.columns}
+    mixed = len({c for v in codes.values() for c in v}) > 1 or len(codes) < len(reps) and bool(codes)
+    return {"id": eid, "label": plan["label"], "strategies": names, "has_baseline": base is not None, "rows": rows,
+            "codes": codes, "mixed_code": mixed}

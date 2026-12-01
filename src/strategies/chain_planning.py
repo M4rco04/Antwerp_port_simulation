@@ -25,7 +25,7 @@ resources were free: in the 60-day runs 201-204 container ships reached their qu
 departures left 1.1-1.7 h later at 1.5 times the traffic, and the fuel did not fall. It is in the history (commit
 f2fc5b2c).
 
-Options: those of local_lookahead (here lookahead defaults to False and jit_sea_going to True), departures_first
+Options: those of local_lookahead (lookahead False there too now, jit_sea_going True here), departures_first
 False, quay_jit False, jit_margin_sea_min 30 and jit_margin_inland_min 10 (minutes before it can go in that a paced
 ship aims to reach the lock), quay True (tier 3; False gives the tier-2 variant). Screening runs of each step:
 docs/strategies/port_management_strategies.md §5.0.
@@ -111,7 +111,7 @@ class ChainPlanning(LocalLookahead):
             return None
         free = now
         for i, a, b, arrived, leaves in terminal["ships"]:
-            if i != ship.id and arrived and a - QUAY_GAP_M < mine[1] and b + QUAY_GAP_M > mine[0]:
+            if i != ship.id and arrived and a - QUAY_GAP_M < mine[1] - 1e-3 and b + QUAY_GAP_M > mine[0] + 1e-3:
                 free = max(free, leaves if leaves is not None else now + CLEARING_MIN)
         return free
 

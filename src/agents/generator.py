@@ -31,6 +31,11 @@ class and source.
 Two random streams: rng draws when ships arrive (counts, times, the daily factor, schedule delays), and
 rng_attributes what they are (schedule line, dimensions, source, destination, AIS ship). Two runs with the same
 seed then have the same arrivals whatever else differs between them (common random numbers).
+
+A traffic surge (sim/scenario_events.py, surges=[(from, to, factor, classes, ramp)]): in its window the extra
+arrivals, (factor - 1) x the rate of the same slice, are drawn after the usual ones from two streams of their own
+(rng_surge, rng_surge_attributes) and numbered from SURGE_ID_FROM, so that every ship of the run without the surge
+is also in the run with it, unchanged.
 """
 
 from __future__ import annotations
@@ -95,6 +100,7 @@ ANTWERP_ZONES = ("antwerp_deurganckdok", "antwerp_river_quays", "antwerp_right_b
 # the TEU fit's scatter can exceed any real ship: the largest container ships are 400 x 61.5 m
 MAX_LOA_M, MAX_BEAM_M = 400.0, 61.5
 BACKGROUND_CLASSES = ("bulk_general", "tanker", "inland_cargo", "inland_tanker", "passenger")
+SURGE_ID_FROM = 1_000_001           # the extra ships of a traffic surge are numbered from here (the others from 1)
 # Inland craft that come in by the Schelde-Rijn canal, the Kanaal door Zuid-Beveland and the Ghent-Terneuzen
 # canal are scaled to the passages of their locks. In the AIS record itself (ships changing basin, validate.py)
 # inland craft pass Kreekrak 186, Hansweert 103 and Terneuzen 133 times a day, 423 in all; Rijkswaterstaat
@@ -177,7 +183,7 @@ class Generator:
     def __init__(self, start, rng, delays=True, schedule=SCHEDULE, background=True, containers=True,
                  container_mode="replay", rate_factor=1.0, bunching=True, rng_attributes=None, quay_m=None,
                  background_rate=None,
-                 unscheduled=True, rng_stays=None):
+                 unscheduled=True, rng_stays=None, surges=None, rng_surge=None, rng_surge_attributes=None):
         self.start = pd.Timestamp(start)
         self.rng = rng
         self.rng_att = rng if rng_attributes is None else rng_attributes
@@ -187,6 +193,11 @@ class Generator:
         # the factor on the background rates: the run's (Simulation(background_rate=...)), else BACKGROUND_RATE_FACTOR
         self.background_rate = BACKGROUND_RATE_FACTOR if background_rate is None else float(background_rate)
         self.counter = itertools.count(1)
+        # traffic surges (module docstring): their windows, and the streams and numbers of their extra ships
+        self.surges = list(surges or ())
+        if self.surges and (rng_surge is None or rng_surge_attributes is None):
+            raise ValueError("a traffic surge needs streams of its own (rng_surge, rng_surge_attributes)")
+        self.surge_streams = (rng_surge, rng_surge_attributes, itertools.count(SURGE_ID_FROM))
         self.pending = []
         self.nhpp = None
         self.weeks = None
@@ -425,17 +436,20 @@ class Generator:
             return codes[int(self.rng_att.choice(len(codes), p=w / w.sum()))]
         return "zone:" + zone
 
-    def _containers_nhpp(self, t0, dt):
-        """Container ships entering in [t0, t0 + dt): berth arrivals ENTRY_LEAD_H later at the fitted rate."""
+    def _containers_nhpp(self, t0, dt, scale=None):
+        """Container ships entering in [t0, t0 + dt): berth arrivals ENTRY_LEAD_H later at the fitted rate (times
+        scale: a surge's extra ships, which take the day's factor the usual arrivals drew)."""
         f = self.nhpp
         berth = self._utc(self.start + pd.Timedelta(minutes=t0 + ENTRY_LEAD_H * 60))
         local = berth.tz_convert(SCHEDULE_TZ)
         day = local.normalize()
         if day not in self.day_factor:
+            if scale is not None:                      # (the usual arrivals of the slice drew it first)
+                raise RuntimeError("a surge's container ships came before the day's factor was drawn")
             k = f["gamma_shape"]
             self.day_factor[day] = self.rng.gamma(k, 1.0 / k) if k else 1.0
         lam = (f["base_per_h"] * f["weekday"][local.dayofweek] * f["hour"][local.hour] * self.day_factor[day]
-               * f["rate_factor"] * dt / 60.0)
+               * f["rate_factor"] * dt / 60.0) * (1.0 if scale is None else scale)
         out = []
         for _ in range(self.rng.poisson(lam)):
             r = self.calls.iloc[int(self.rng_att.integers(len(self.calls)))]
@@ -452,7 +466,9 @@ class Generator:
         return ts.tz_localize("UTC") if ts.tzinfo is None else ts.tz_convert("UTC")
 
     # ------------------------------------------------------------------ background
-    def _background(self, t0, dt):
+    def _background(self, t0, dt, rates=None):
+        """The other ships entering in [t0, t0 + dt). rates: {class: factor} on the rates, for a surge's extra ships
+        (the classes not in it draw none)."""
         now = self.start + pd.Timedelta(minutes=t0)
         hour = int(now.hour)
         # the day of the week (local): inland cargo craft enter a tenth more often on a weekday than the mean, a
@@ -462,9 +478,14 @@ class Generator:
         weekday = int(self._utc(now).tz_convert(WEEK_TZ).dayofweek)
         out = []
         for cls in BACKGROUND_CLASSES:
+            extra = 1.0 if rates is None else rates.get(cls, 0.0)
+            if extra <= 0:
+                continue
             day_factor = getattr(EP, "WEEKDAY_FACTOR", {}).get(cls, [1.0] * 7)[weekday]
             for source, rate in EP.RATE_PER_HOUR[cls].items():
                 lam = rate * EP.HOURLY_FACTOR[cls][hour] * day_factor * self.background_rate * dt / 60.0
+                if rates is not None:
+                    lam *= extra
                 scale = INLAND_TRIP_SCALE if cls in INLAND_CLASSES and source in INLAND_SCALED_SOURCES else 1.0
                 top = max(scale, INLAND_TRIP_SCALE_ANTWERP or 0.0) if scale != 1.0 else 1.0
                 lam *= top
@@ -513,4 +534,38 @@ class Generator:
             out += self._containers_nhpp(t0, dt)
         if self.background:
             out += self._background(t0, dt)
+        if self.surges:
+            out += self._surge_arrivals(t0, dt)
+        return out
+
+    def surge_extra(self, cls, t):
+        """The extra factor (0 outside every surge) on the arrival rate of a class at minute t: the largest surge in
+        force, ramped in and out (scenario_events.surge_factor less 1)."""
+        f = 1.0
+        for a, b, factor, classes, ramp in self.surges:
+            if cls in classes and a <= t < b:
+                w = 1.0 if ramp <= 0 else min(1.0, (t - a) / ramp, (b - t) / ramp)
+                f = max(f, 1.0 + (factor - 1.0) * max(w, 0.0))
+        return f - 1.0
+
+    def _surge_arrivals(self, t0, dt):
+        """The extra ships of the traffic surges in [t0, t0 + dt): drawn as the usual ones at the extra factor, from
+        the surge's own streams and numbers, after the usual ones (module docstring)."""
+        mid = t0 + dt / 2.0
+        extra = {c: self.surge_extra(c, mid) for c in ("container",) + BACKGROUND_CLASSES}
+        if not any(v > 0 for v in extra.values()):
+            return []
+        saved = (self.rng, self.rng_att, self.rng_stay, self.counter)
+        self.rng, self.rng_att, self.counter = self.surge_streams
+        self.rng_stay = self.rng_att
+        try:
+            out = []
+            if self.nhpp is not None and extra["container"] > 0:
+                out += self._containers_nhpp(t0, dt, scale=extra["container"])
+            if self.background and any(extra[c] > 0 for c in BACKGROUND_CLASSES):
+                out += self._background(t0, dt, rates={c: extra[c] for c in BACKGROUND_CLASSES})
+        finally:
+            self.rng, self.rng_att, self.rng_stay, self.counter = saved
+        for ship in out:
+            ship.surge = True
         return out
