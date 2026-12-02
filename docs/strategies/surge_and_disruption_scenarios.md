@@ -115,6 +115,11 @@ that "recovers" by losing ships has not recovered:
 
 ## 6. Runs
 
+**Second iteration** (`run_plan_iteration2.md`): to keep every run independent of the others, the settings below that
+smoke runs were to decide are fixed in advance at their worst case: every event run and its twin last 40 days, and
+a ship whose next berth zone is full waits up to 72 h for it (`--set engine.NEXT_CALL_WAIT_MIN=4320`); there are no
+smoke runs and no gate.
+
 - **Settings:** those of the evaluations (× 1.0, pilots `standard`, `nhpp` containers, start 21 October, seeds 2–5),
   with the event from day 14 and the run to day 30 (at least 10 days after a 3-day surge, to be confirmed by the smoke
   runs). × 1.5 is left out: a × 3 surge on it is × 4.5 for three days.
