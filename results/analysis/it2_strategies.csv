@@ -1,0 +1,145 @@
+load,strategy,metric,baseline,diff,half_width,seeds,sig
+x1.0,S1 local_lookahead,"All ships waiting, ship-h/day",466.6166666666666,-7.1166666666666645,8.925859866975722,6,False
+x1.0,S1 local_lookahead,"Pilot ships waiting, ship-h/day",123.26666666666667,1.2333333333333343,9.936701855721969,6,False
+x1.0,S1 local_lookahead,"Waiting for a pilot, ship-h",257.96666666666664,-110.44999999999999,23.906572308085906,6,True
+x1.0,S1 local_lookahead,"Held by the strategy, ship-h",0.0,4.016666666666667,2.4757934259986363,6,True
+x1.0,S1 local_lookahead,"Fuel, t/day",1458.7358333333332,-7.312833333333326,5.198450913593412,6,True
+x1.0,S1 local_lookahead,"CO2, t/day",4672.005,-23.269500000000033,16.672956791444292,6,True
+x1.0,S1 local_lookahead,"Container berth delay, h",6.535,-0.08333333333333333,0.24392701196804287,6,False
+x1.0,S1 local_lookahead,"Containers > 2 h late, share",0.33466666666666667,-0.012833333333333316,0.01916094372936889,6,False
+x1.0,S1 local_lookahead,"Containers > 12 h late, share",0.14816666666666667,-0.0005000000000000027,0.007016322951096956,6,False
+x1.0,S1 local_lookahead,River on-call pilot-h,648.7,-7.116666666666656,92.92003062926956,6,False
+x1.0,S1 local_lookahead,Sea on-call pilot-h,100.39999999999999,-11.283333333333337,22.68475155238412,6,False
+x1.0,S1 local_lookahead,Dock on-call pilot-h,23.96666666666667,-4.9,19.086000323212566,6,False
+x1.0,S1 local_lookahead,"Container ships in lock queues, h",0.4633333333333334,0.0,0.018772875430547266,6,False
+x1.0,S1 local_lookahead,"Bulk ships in lock queues, h",0.9766666666666666,0.001666666666666668,0.01394868017663876,6,False
+x1.0,S1 local_lookahead,"Inland cargo in lock queues, h",1.3116666666666668,-0.04333333333333337,0.014338020445409962,6,True
+x1.0,S1 local_lookahead,"Anchorage full, events",49.333333333333336,-1.5,7.353541627551939,6,False
+x1.0,S1 local_lookahead,Squeeze-pasts,142.0,-32.333333333333336,71.007848136519,6,False
+x1.0,S1 local_lookahead,Depth holds overridden,0.5,0.0,0.0,6,False
+x1.0,S2 chain_planning,"All ships waiting, ship-h/day",466.6166666666666,-9.866666666666665,6.343199693292652,6,True
+x1.0,S2 chain_planning,"Pilot ships waiting, ship-h/day",123.26666666666667,-1.9500000000000004,2.569510536637659,6,False
+x1.0,S2 chain_planning,"Waiting for a pilot, ship-h",257.96666666666664,-111.76666666666667,21.433850538253385,6,True
+x1.0,S2 chain_planning,"Held by the strategy, ship-h",0.0,4.116666666666666,1.224591420015905,6,True
+x1.0,S2 chain_planning,"Fuel, t/day",1458.7358333333332,-10.038666666666662,2.3318402928364526,6,True
+x1.0,S2 chain_planning,"CO2, t/day",4672.005,-32.01150000000022,7.484043765344766,6,True
+x1.0,S2 chain_planning,"Container berth delay, h",6.535,0.07833333333333359,0.21846585106794902,6,False
+x1.0,S2 chain_planning,"Containers > 2 h late, share",0.33466666666666667,-0.0029999999999999936,0.020360133277649677,6,False
+x1.0,S2 chain_planning,"Containers > 12 h late, share",0.14816666666666667,0.0036666666666666653,0.014596841212965356,6,False
+x1.0,S2 chain_planning,River on-call pilot-h,648.7,79.36666666666669,173.3564975057801,6,False
+x1.0,S2 chain_planning,Sea on-call pilot-h,100.39999999999999,-27.133333333333336,24.98870581029465,6,True
+x1.0,S2 chain_planning,Dock on-call pilot-h,23.96666666666667,-7.4333333333333345,13.675667166132504,6,False
+x1.0,S2 chain_planning,"Container ships in lock queues, h",0.4633333333333334,-0.003333333333333327,0.02541859349386884,6,False
+x1.0,S2 chain_planning,"Bulk ships in lock queues, h",0.9766666666666666,0.003333333333333336,0.021677049366579604,6,False
+x1.0,S2 chain_planning,"Inland cargo in lock queues, h",1.3116666666666668,-0.050000000000000044,0.022991982904835992,6,True
+x1.0,S2 chain_planning,"Anchorage full, events",49.333333333333336,-3.1666666666666665,7.373483471970012,6,False
+x1.0,S2 chain_planning,Squeeze-pasts,142.0,10.0,27.478385601447517,6,False
+x1.0,S2 chain_planning,Depth holds overridden,0.5,0.0,0.0,6,False
+x1.0,S3 equilibrium_guidance,"All ships waiting, ship-h/day",466.6166666666666,-1.716666666666659,5.012488105451294,6,False
+x1.0,S3 equilibrium_guidance,"Pilot ships waiting, ship-h/day",123.26666666666667,3.733333333333332,6.978444529834529,6,False
+x1.0,S3 equilibrium_guidance,"Waiting for a pilot, ship-h",257.96666666666664,-108.88333333333333,31.17466283880257,6,True
+x1.0,S3 equilibrium_guidance,"Held by the strategy, ship-h",0.0,8.450000000000001,1.125883542729337,6,True
+x1.0,S3 equilibrium_guidance,"Fuel, t/day",1458.7358333333332,-44.434666666666736,4.0594114547070665,6,True
+x1.0,S3 equilibrium_guidance,"CO2, t/day",4672.005,-142.20816666666693,13.004143399325004,6,True
+x1.0,S3 equilibrium_guidance,"Container berth delay, h",6.535,0.46166666666666706,0.4766987513462961,6,False
+x1.0,S3 equilibrium_guidance,"Containers > 2 h late, share",0.33466666666666667,0.009833333333333333,0.024507561669905618,6,False
+x1.0,S3 equilibrium_guidance,"Containers > 12 h late, share",0.14816666666666667,0.011499999999999998,0.01626794496845928,6,False
+x1.0,S3 equilibrium_guidance,River on-call pilot-h,648.7,77.36666666666667,124.55347782714173,6,False
+x1.0,S3 equilibrium_guidance,Sea on-call pilot-h,100.39999999999999,-2.3166666666666678,29.192833613813406,6,False
+x1.0,S3 equilibrium_guidance,Dock on-call pilot-h,23.96666666666667,4.183333333333333,14.762455074885326,6,False
+x1.0,S3 equilibrium_guidance,"Container ships in lock queues, h",0.4633333333333334,0.008333333333333331,0.015447274360271802,6,False
+x1.0,S3 equilibrium_guidance,"Bulk ships in lock queues, h",0.9766666666666666,0.015000000000000013,0.01847722111974655,6,False
+x1.0,S3 equilibrium_guidance,"Inland cargo in lock queues, h",1.3116666666666668,-0.0316666666666667,0.02242618835445841,6,True
+x1.0,S3 equilibrium_guidance,"Anchorage full, events",49.333333333333336,1.5,6.595600723983664,6,False
+x1.0,S3 equilibrium_guidance,Squeeze-pasts,142.0,-39.333333333333336,36.21186619363912,6,True
+x1.0,S3 equilibrium_guidance,Depth holds overridden,0.5,0.0,0.0,6,False
+x1.0,S4 evolutionary_guidance,"All ships waiting, ship-h/day",466.6166666666666,-2.0833333333333335,12.053884944492406,6,False
+x1.0,S4 evolutionary_guidance,"Pilot ships waiting, ship-h/day",123.26666666666667,2.25,11.109702586132464,6,False
+x1.0,S4 evolutionary_guidance,"Waiting for a pilot, ship-h",257.96666666666664,-112.31666666666665,27.372888015226742,6,True
+x1.0,S4 evolutionary_guidance,"Held by the strategy, ship-h",0.0,8.15,2.240735554422314,6,True
+x1.0,S4 evolutionary_guidance,"Fuel, t/day",1458.7358333333332,-44.93816666666661,8.471470526068494,6,True
+x1.0,S4 evolutionary_guidance,"CO2, t/day",4672.005,-143.8178333333335,27.15705399724424,6,True
+x1.0,S4 evolutionary_guidance,"Container berth delay, h",6.535,0.26499999999999996,0.24734198443626682,6,True
+x1.0,S4 evolutionary_guidance,"Containers > 2 h late, share",0.33466666666666667,0.010833333333333342,0.016168348988712097,6,False
+x1.0,S4 evolutionary_guidance,"Containers > 12 h late, share",0.14816666666666667,0.002999999999999998,0.010239394681787917,6,False
+x1.0,S4 evolutionary_guidance,River on-call pilot-h,648.7,48.44999999999999,105.73474724027939,6,False
+x1.0,S4 evolutionary_guidance,Sea on-call pilot-h,100.39999999999999,-7.033333333333331,21.880636620716466,6,False
+x1.0,S4 evolutionary_guidance,Dock on-call pilot-h,23.96666666666667,-3.9833333333333343,21.645298025285676,6,False
+x1.0,S4 evolutionary_guidance,"Container ships in lock queues, h",0.4633333333333334,0.011666666666666667,0.02606039811812301,6,False
+x1.0,S4 evolutionary_guidance,"Bulk ships in lock queues, h",0.9766666666666666,0.01666666666666668,0.02789736035327752,6,False
+x1.0,S4 evolutionary_guidance,"Inland cargo in lock queues, h",1.3116666666666668,-0.0316666666666667,0.015447274360271815,6,True
+x1.0,S4 evolutionary_guidance,"Anchorage full, events",49.333333333333336,1.1666666666666667,5.877464214293851,6,False
+x1.0,S4 evolutionary_guidance,Squeeze-pasts,142.0,17.166666666666668,58.58602328430029,6,False
+x1.0,S4 evolutionary_guidance,Depth holds overridden,0.5,0.0,0.0,6,False
+x1.5,S1 local_lookahead,"All ships waiting, ship-h/day",1275.0833333333333,-58.04999999999999,40.71435660315305,6,True
+x1.5,S1 local_lookahead,"Pilot ships waiting, ship-h/day",371.0166666666667,-35.31666666666666,25.270481391245063,6,True
+x1.5,S1 local_lookahead,"Waiting for a pilot, ship-h",3271.75,-1339.9333333333334,206.20750388389186,6,True
+x1.5,S1 local_lookahead,"Held by the strategy, ship-h",0.0,152.93333333333337,45.14084511220339,6,True
+x1.5,S1 local_lookahead,"Fuel, t/day",2252.0628333333334,-53.56683333333331,11.099561451480342,6,True
+x1.5,S1 local_lookahead,"CO2, t/day",7213.080666666666,-171.2723333333332,35.589163937635995,6,True
+x1.5,S1 local_lookahead,"Container berth delay, h",10.716666666666669,-0.07333333333333354,0.7642216776958318,6,False
+x1.5,S1 local_lookahead,"Containers > 2 h late, share",0.5848333333333334,-0.08033333333333333,0.01725250062628395,6,True
+x1.5,S1 local_lookahead,"Containers > 12 h late, share",0.23883333333333334,-0.00316666666666666,0.016195572269932734,6,False
+x1.5,S1 local_lookahead,River on-call pilot-h,9397.766666666666,-271.6666666666668,435.2248235170765,6,False
+x1.5,S1 local_lookahead,Sea on-call pilot-h,3348.4500000000003,-248.88333333333335,120.48644422469192,6,True
+x1.5,S1 local_lookahead,Dock on-call pilot-h,1340.6166666666666,-33.5,85.78064067586764,6,False
+x1.5,S1 local_lookahead,"Container ships in lock queues, h",0.5266666666666667,0.005000000000000014,0.039125798082270666,6,False
+x1.5,S1 local_lookahead,"Bulk ships in lock queues, h",1.1233333333333333,-0.013333333333333383,0.02541859349386882,6,False
+x1.5,S1 local_lookahead,"Inland cargo in lock queues, h",2.2,-0.05666666666666679,0.0521207962362458,6,True
+x1.5,S1 local_lookahead,"Anchorage full, events",118.5,1.1666666666666667,16.0040368732962,6,False
+x1.5,S1 local_lookahead,Squeeze-pasts,432.3333333333333,6.166666666666667,83.24986249686627,6,False
+x1.5,S1 local_lookahead,Depth holds overridden,0.3333333333333333,0.0,0.0,6,False
+x1.5,S2 chain_planning,"All ships waiting, ship-h/day",1275.0833333333333,-56.43333333333336,61.47140962003396,6,False
+x1.5,S2 chain_planning,"Pilot ships waiting, ship-h/day",371.0166666666667,-43.06666666666666,20.467349309294615,6,True
+x1.5,S2 chain_planning,"Waiting for a pilot, ship-h",3271.75,-1337.3666666666668,200.78118682819868,6,True
+x1.5,S2 chain_planning,"Held by the strategy, ship-h",0.0,146.73333333333335,26.965935755145708,6,True
+x1.5,S2 chain_planning,"Fuel, t/day",2252.0628333333334,-55.53099999999995,15.763635282526266,6,True
+x1.5,S2 chain_planning,"CO2, t/day",7213.080666666666,-177.56500000000005,50.54161583366387,6,True
+x1.5,S2 chain_planning,"Container berth delay, h",10.716666666666669,-0.5100000000000001,0.9768887420900296,6,False
+x1.5,S2 chain_planning,"Containers > 2 h late, share",0.5848333333333334,-0.07466666666666665,0.014090082088276739,6,True
+x1.5,S2 chain_planning,"Containers > 12 h late, share",0.23883333333333334,-0.0003333333333333244,0.01661514371527261,6,False
+x1.5,S2 chain_planning,River on-call pilot-h,9397.766666666666,365.39999999999964,425.04289910928316,6,False
+x1.5,S2 chain_planning,Sea on-call pilot-h,3348.4500000000003,-218.91666666666666,93.61218655308323,6,True
+x1.5,S2 chain_planning,Dock on-call pilot-h,1340.6166666666666,40.41666666666663,135.187685153403,6,False
+x1.5,S2 chain_planning,"Container ships in lock queues, h",0.5266666666666667,0.0016666666666666774,0.03411338478486096,6,False
+x1.5,S2 chain_planning,"Bulk ships in lock queues, h",1.1233333333333333,-0.00833333333333334,0.02606039811812292,6,False
+x1.5,S2 chain_planning,"Inland cargo in lock queues, h",2.2,-0.04333333333333348,0.13185634365445512,6,False
+x1.5,S2 chain_planning,"Anchorage full, events",118.5,-2.5,12.728057996880786,6,False
+x1.5,S2 chain_planning,Squeeze-pasts,432.3333333333333,-0.5,92.27577242807524,6,False
+x1.5,S2 chain_planning,Depth holds overridden,0.3333333333333333,0.0,0.0,6,False
+x1.5,S3 equilibrium_guidance,"All ships waiting, ship-h/day",1275.0833333333333,-57.183333333333316,44.14358014353214,6,True
+x1.5,S3 equilibrium_guidance,"Pilot ships waiting, ship-h/day",371.0166666666667,-42.88333333333333,16.094581913025646,6,True
+x1.5,S3 equilibrium_guidance,"Waiting for a pilot, ship-h",3271.75,-1274.4,181.7424021434953,6,True
+x1.5,S3 equilibrium_guidance,"Held by the strategy, ship-h",0.0,80.95,9.039229679845759,6,True
+x1.5,S3 equilibrium_guidance,"Fuel, t/day",2252.0628333333334,-111.06999999999994,15.96951540310124,6,True
+x1.5,S3 equilibrium_guidance,"CO2, t/day",7213.080666666666,-355.6748333333332,51.210293289685005,6,True
+x1.5,S3 equilibrium_guidance,"Container berth delay, h",10.716666666666669,-0.7500000000000006,0.9933671956564553,6,False
+x1.5,S3 equilibrium_guidance,"Containers > 2 h late, share",0.5848333333333334,-0.06216666666666667,0.014936188984252564,6,True
+x1.5,S3 equilibrium_guidance,"Containers > 12 h late, share",0.23883333333333334,-0.007999999999999993,0.019778451548168253,6,False
+x1.5,S3 equilibrium_guidance,River on-call pilot-h,9397.766666666666,332.23333333333295,496.1345817140074,6,False
+x1.5,S3 equilibrium_guidance,Sea on-call pilot-h,3348.4500000000003,-4.783333333333303,289.12555949055746,6,False
+x1.5,S3 equilibrium_guidance,Dock on-call pilot-h,1340.6166666666666,59.066666666666684,131.9931015314771,6,False
+x1.5,S3 equilibrium_guidance,"Container ships in lock queues, h",0.5266666666666667,0.011666666666666678,0.03071579380421748,6,False
+x1.5,S3 equilibrium_guidance,"Bulk ships in lock queues, h",1.1233333333333333,0.006666666666666599,0.026270848895646726,6,False
+x1.5,S3 equilibrium_guidance,"Inland cargo in lock queues, h",2.2,-0.04166666666666674,0.11862182229019769,6,False
+x1.5,S3 equilibrium_guidance,"Anchorage full, events",118.5,0.6666666666666666,17.214156954820258,6,False
+x1.5,S3 equilibrium_guidance,Squeeze-pasts,432.3333333333333,-5.833333333333333,165.9375341505019,6,False
+x1.5,S3 equilibrium_guidance,Depth holds overridden,0.3333333333333333,0.0,0.0,6,False
+x1.5,S4 evolutionary_guidance,"All ships waiting, ship-h/day",1275.0833333333333,-60.633333333333326,42.81767715527238,6,True
+x1.5,S4 evolutionary_guidance,"Pilot ships waiting, ship-h/day",371.0166666666667,-30.166666666666668,26.206966599435273,6,True
+x1.5,S4 evolutionary_guidance,"Waiting for a pilot, ship-h",3271.75,-1300.8999999999999,230.76231162951586,6,True
+x1.5,S4 evolutionary_guidance,"Held by the strategy, ship-h",0.0,86.55,11.664844174498752,6,True
+x1.5,S4 evolutionary_guidance,"Fuel, t/day",2252.0628333333334,-104.96283333333326,20.739494017391234,6,True
+x1.5,S4 evolutionary_guidance,"CO2, t/day",7213.080666666666,-336.08549999999997,66.48921917954108,6,True
+x1.5,S4 evolutionary_guidance,"Container berth delay, h",10.716666666666669,-0.34666666666666696,0.71819028481672,6,False
+x1.5,S4 evolutionary_guidance,"Containers > 2 h late, share",0.5848333333333334,-0.06683333333333334,0.015343548194302604,6,True
+x1.5,S4 evolutionary_guidance,"Containers > 12 h late, share",0.23883333333333334,-0.005333333333333329,0.016917301799405683,6,False
+x1.5,S4 evolutionary_guidance,River on-call pilot-h,9397.766666666666,28.550000000000182,442.19310699014284,6,False
+x1.5,S4 evolutionary_guidance,Sea on-call pilot-h,3348.4500000000003,-329.51666666666665,187.43039710990328,6,True
+x1.5,S4 evolutionary_guidance,Dock on-call pilot-h,1340.6166666666666,15.183333333333357,210.4523529072798,6,False
+x1.5,S4 evolutionary_guidance,"Container ships in lock queues, h",0.5266666666666667,2.7755575615628914e-17,0.043523121201590076,6,False
+x1.5,S4 evolutionary_guidance,"Bulk ships in lock queues, h",1.1233333333333333,0.004999999999999967,0.03234577876894747,6,False
+x1.5,S4 evolutionary_guidance,"Inland cargo in lock queues, h",2.2,-0.0666666666666668,0.10360575168265036,6,False
+x1.5,S4 evolutionary_guidance,"Anchorage full, events",118.5,-2.8333333333333335,19.252687425898483,6,False
+x1.5,S4 evolutionary_guidance,Squeeze-pasts,432.3333333333333,25.833333333333332,93.67273730107013,6,False
+x1.5,S4 evolutionary_guidance,Depth holds overridden,0.3333333333333333,0.0,0.0,6,False

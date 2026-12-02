@@ -1,0 +1,181 @@
+event,strategy,metric,value,half_width,seeds,sig
+surge,S0 baseline (against its twin),Excess ship-h waiting (all),8123.725,3657.2536169805367,4,True
+surge,S0 baseline (against its twin),Excess ship-h waiting (sea-going),7860.424999999999,3722.899731102143,4,True
+surge,S0 baseline (against its twin),"Peak excess, ships",126.5,32.72662898002134,4,True
+surge,S0 baseline (against its twin),"Recovery, h after the end",306.4,215.51138517205732,4,True
+surge,S0 baseline (against its twin),Recovered (share of seeds),1.0,0.0,4,True
+surge,S0 baseline (against its twin),"Extra fuel, t",10734.099999999999,2162.772608906971,4,True
+surge,S0 baseline (against its twin),Extra on-call pilot-h,4567.925,669.685256615638,4,True
+surge,S0 baseline (against its twin),"Extra container delay, h",5.574999999999999,6.046319955842554,4,False
+surge,S0 baseline (against its twin),Extra calls dropped,0.25,0.7956115763209269,4,False
+surge,S1 local_lookahead - S0,Excess ship-h waiting (all),-941.0250000000001,1518.2918869594316,4,False
+surge,S1 local_lookahead - S0,Excess ship-h waiting (sea-going),-892.9499999999998,1451.8012545654117,4,False
+surge,S1 local_lookahead - S0,"Peak excess, ships",-8.75,9.580432044250466,4,False
+surge,S1 local_lookahead - S0,"Recovery, h after the end",-39.4,261.2908902336536,4,False
+surge,S1 local_lookahead - S0,Recovered (share of seeds),0.0,0.0,4,False
+surge,S1 local_lookahead - S0,"Extra fuel, t",-388.6749999999997,434.6540413044856,4,False
+surge,S1 local_lookahead - S0,Extra on-call pilot-h,-122.75,96.80902797191322,4,True
+surge,S1 local_lookahead - S0,"Extra container delay, h",-0.21250000000000022,1.5455561212082922,4,False
+surge,S1 local_lookahead - S0,Extra calls dropped,0.25,0.7956115763209269,4,False
+surge,S2 chain_planning - S0,Excess ship-h waiting (all),436.1249999999998,1755.0153098674596,4,False
+surge,S2 chain_planning - S0,Excess ship-h waiting (sea-going),333.07500000000005,1450.3731349625316,4,False
+surge,S2 chain_planning - S0,"Peak excess, ships",4.5,14.727771026492713,4,False
+surge,S2 chain_planning - S0,"Recovery, h after the end",-43.87499999999999,317.43436593450303,4,False
+surge,S2 chain_planning - S0,Recovered (share of seeds),0.0,0.0,4,False
+surge,S2 chain_planning - S0,"Extra fuel, t",7.875,442.99872381469424,4,False
+surge,S2 chain_planning - S0,Extra on-call pilot-h,92.875,307.5115592314868,4,False
+surge,S2 chain_planning - S0,"Extra container delay, h",1.5299999999999998,2.5631043997178367,4,False
+surge,S2 chain_planning - S0,Extra calls dropped,0.0,0.0,4,False
+surge,S3 equilibrium_guidance - S0,Excess ship-h waiting (all),-163.12500000000045,2984.189220554127,4,False
+surge,S3 equilibrium_guidance - S0,Excess ship-h waiting (sea-going),-204.79999999999995,2621.123413215471,4,False
+surge,S3 equilibrium_guidance - S0,"Peak excess, ships",-9.0,7.23379682539342,4,True
+surge,S3 equilibrium_guidance - S0,"Recovery, h after the end",-1.4249999999999972,212.62879267957248,4,False
+surge,S3 equilibrium_guidance - S0,Recovered (share of seeds),0.0,0.0,4,False
+surge,S3 equilibrium_guidance - S0,"Extra fuel, t",-676.7749999999999,932.2824803188317,4,False
+surge,S3 equilibrium_guidance - S0,Extra on-call pilot-h,-155.07500000000016,471.29174186958335,4,False
+surge,S3 equilibrium_guidance - S0,"Extra container delay, h",1.48,7.816658681983812,4,False
+surge,S3 equilibrium_guidance - S0,Extra calls dropped,0.25,0.7956115763209269,4,False
+surge,S4 evolutionary_guidance - S0,Excess ship-h waiting (all),-861.3000000000002,1501.607688429915,4,False
+surge,S4 evolutionary_guidance - S0,Excess ship-h waiting (sea-going),-883.8999999999996,1064.3606068165845,4,False
+surge,S4 evolutionary_guidance - S0,"Peak excess, ships",-11.75,16.29871370684632,4,False
+surge,S4 evolutionary_guidance - S0,"Recovery, h after the end",-69.775,129.46275896362684,4,False
+surge,S4 evolutionary_guidance - S0,Recovered (share of seeds),0.0,0.0,4,False
+surge,S4 evolutionary_guidance - S0,"Extra fuel, t",-720.0250000000005,279.37484454485684,4,True
+surge,S4 evolutionary_guidance - S0,Extra on-call pilot-h,-148.07499999999993,217.41052123986685,4,False
+surge,S4 evolutionary_guidance - S0,"Extra container delay, h",-0.5625000000000001,1.8510412435698311,4,False
+surge,S4 evolutionary_guidance - S0,Extra calls dropped,-0.25,0.7956115763209269,4,False
+pilots,S0 baseline (against its twin),Excess ship-h waiting (all),5586.675,907.3255006764784,4,True
+pilots,S0 baseline (against its twin),Excess ship-h waiting (sea-going),5567.6,923.0083259828325,4,True
+pilots,S0 baseline (against its twin),"Peak excess, ships",182.25,7.835865280647658,4,True
+pilots,S0 baseline (against its twin),"Recovery, h after the end",99.325,39.72864452028313,4,True
+pilots,S0 baseline (against its twin),Recovered (share of seeds),1.0,0.0,4,True
+pilots,S0 baseline (against its twin),"Extra fuel, t",1170.075,351.6695177473583,4,True
+pilots,S0 baseline (against its twin),Extra on-call pilot-h,1124.05,213.0470727375274,4,True
+pilots,S0 baseline (against its twin),"Extra container delay, h",1.8449999999999998,0.8573430017049537,4,True
+pilots,S0 baseline (against its twin),Extra calls dropped,0.0,0.0,4,False
+pilots,S1 local_lookahead - S0,Excess ship-h waiting (all),76.37500000000023,467.29396211792044,4,False
+pilots,S1 local_lookahead - S0,Excess ship-h waiting (sea-going),-55.799999999999955,253.80582916595637,4,False
+pilots,S1 local_lookahead - S0,"Peak excess, ships",-0.5,5.277490155039447,4,False
+pilots,S1 local_lookahead - S0,"Recovery, h after the end",-13.325000000000003,126.1281252817723,4,False
+pilots,S1 local_lookahead - S0,Recovered (share of seeds),0.0,0.0,4,False
+pilots,S1 local_lookahead - S0,"Extra fuel, t",-71.42500000000001,146.15119017638872,4,False
+pilots,S1 local_lookahead - S0,Extra on-call pilot-h,93.57500000000002,48.323148715848205,4,True
+pilots,S1 local_lookahead - S0,"Extra container delay, h",0.22000000000000003,0.9429032200941526,4,False
+pilots,S1 local_lookahead - S0,Extra calls dropped,0.0,0.0,4,False
+pilots,S2 chain_planning - S0,Excess ship-h waiting (all),-12.225000000000136,313.3134516592104,4,False
+pilots,S2 chain_planning - S0,Excess ship-h waiting (sea-going),-67.02499999999986,107.96245837462484,4,False
+pilots,S2 chain_planning - S0,"Peak excess, ships",-2.75,4.570440542486437,4,False
+pilots,S2 chain_planning - S0,"Recovery, h after the end",16.499999999999996,80.87108919041148,4,False
+pilots,S2 chain_planning - S0,Recovered (share of seeds),0.0,0.0,4,False
+pilots,S2 chain_planning - S0,"Extra fuel, t",-37.85000000000008,186.17222484413554,4,False
+pilots,S2 chain_planning - S0,Extra on-call pilot-h,29.674999999999983,76.92828906523692,4,False
+pilots,S2 chain_planning - S0,"Extra container delay, h",-0.0774999999999999,0.8571337840910529,4,False
+pilots,S2 chain_planning - S0,Extra calls dropped,0.0,0.0,4,False
+pilots,S3 equilibrium_guidance - S0,Excess ship-h waiting (all),-173.7249999999999,405.96732511504274,4,False
+pilots,S3 equilibrium_guidance - S0,Excess ship-h waiting (sea-going),-223.17499999999995,315.71285234886375,4,False
+pilots,S3 equilibrium_guidance - S0,"Peak excess, ships",-1.0,5.3568553627141595,4,False
+pilots,S3 equilibrium_guidance - S0,"Recovery, h after the end",20.524999999999995,78.21217910314813,4,False
+pilots,S3 equilibrium_guidance - S0,Recovered (share of seeds),0.0,0.0,4,False
+pilots,S3 equilibrium_guidance - S0,"Extra fuel, t",-135.25000000000003,172.817749881597,4,False
+pilots,S3 equilibrium_guidance - S0,Extra on-call pilot-h,41.07500000000002,205.6324316287366,4,False
+pilots,S3 equilibrium_guidance - S0,"Extra container delay, h",-0.29249999999999987,0.40031729673492467,4,False
+pilots,S3 equilibrium_guidance - S0,Extra calls dropped,0.0,0.0,4,False
+pilots,S4 evolutionary_guidance - S0,Excess ship-h waiting (all),181.0999999999999,731.6138124860655,4,False
+pilots,S4 evolutionary_guidance - S0,Excess ship-h waiting (sea-going),-3.175000000000182,308.2108847381987,4,False
+pilots,S4 evolutionary_guidance - S0,"Peak excess, ships",-2.75,6.797708287903984,4,False
+pilots,S4 evolutionary_guidance - S0,"Recovery, h after the end",-2.0500000000000043,120.83091775001239,4,False
+pilots,S4 evolutionary_guidance - S0,Recovered (share of seeds),0.0,0.0,4,False
+pilots,S4 evolutionary_guidance - S0,"Extra fuel, t",17.149999999999977,206.07326893881452,4,False
+pilots,S4 evolutionary_guidance - S0,Extra on-call pilot-h,81.54999999999998,68.4787587263298,4,True
+pilots,S4 evolutionary_guidance - S0,"Extra container delay, h",-0.002499999999999891,0.3638709053065656,4,False
+pilots,S4 evolutionary_guidance - S0,Extra calls dropped,-0.25,0.7956115763209269,4,False
+storm,S0 baseline (against its twin),Excess ship-h waiting (all),2215.1,258.98515251528045,6,True
+storm,S0 baseline (against its twin),Excess ship-h waiting (sea-going),2162.566666666667,307.8486110897561,6,True
+storm,S0 baseline (against its twin),"Peak excess, ships",103.5,7.704601692956095,6,True
+storm,S0 baseline (against its twin),"Recovery, h after the end",112.05,77.20051867382014,6,True
+storm,S0 baseline (against its twin),Recovered (share of seeds),1.0,0.0,6,True
+storm,S0 baseline (against its twin),"Extra fuel, t",565.5666666666667,154.37325488284338,6,True
+storm,S0 baseline (against its twin),Extra on-call pilot-h,843.2166666666667,131.9655267863213,6,True
+storm,S0 baseline (against its twin),"Extra container delay, h",1.05,0.6303606194489224,6,True
+storm,S0 baseline (against its twin),Extra calls dropped,0.0,0.0,6,False
+storm,S1 local_lookahead - S0,Excess ship-h waiting (all),21.199999999999893,374.6257232453782,6,False
+storm,S1 local_lookahead - S0,Excess ship-h waiting (sea-going),-0.5833333333334471,176.8109947474547,6,False
+storm,S1 local_lookahead - S0,"Peak excess, ships",0.16666666666666666,6.517212192245152,6,False
+storm,S1 local_lookahead - S0,"Recovery, h after the end",7.75,112.53670927177228,6,False
+storm,S1 local_lookahead - S0,Recovered (share of seeds),0.0,0.0,6,False
+storm,S1 local_lookahead - S0,"Extra fuel, t",16.383333333333344,277.2007628091127,6,False
+storm,S1 local_lookahead - S0,Extra on-call pilot-h,4.283333333333322,80.47504448093161,6,False
+storm,S1 local_lookahead - S0,"Extra container delay, h",0.09166666666666663,0.5805349213540703,6,False
+storm,S1 local_lookahead - S0,Extra calls dropped,0.16666666666666666,0.42843030593938586,6,False
+storm,S2 chain_planning - S0,Excess ship-h waiting (all),54.08333333333337,304.15196565310794,6,False
+storm,S2 chain_planning - S0,Excess ship-h waiting (sea-going),-38.45000000000008,155.55595494329899,6,False
+storm,S2 chain_planning - S0,"Peak excess, ships",2.3333333333333335,4.073468846705145,6,False
+storm,S2 chain_planning - S0,"Recovery, h after the end",2.6500000000000035,102.02426869354292,6,False
+storm,S2 chain_planning - S0,Recovered (share of seeds),0.0,0.0,6,False
+storm,S2 chain_planning - S0,"Extra fuel, t",44.133333333333326,168.13976034965617,6,False
+storm,S2 chain_planning - S0,Extra on-call pilot-h,-69.88333333333333,103.32271163728528,6,False
+storm,S2 chain_planning - S0,"Extra container delay, h",-0.2116666666666666,0.7701289479339337,6,False
+storm,S2 chain_planning - S0,Extra calls dropped,0.0,0.0,6,False
+storm,S3 equilibrium_guidance - S0,Excess ship-h waiting (all),-87.56666666666672,314.25467317434504,6,False
+storm,S3 equilibrium_guidance - S0,Excess ship-h waiting (sea-going),-109.25000000000004,290.8263160367922,6,False
+storm,S3 equilibrium_guidance - S0,"Peak excess, ships",3.6666666666666665,4.073468846705145,6,False
+storm,S3 equilibrium_guidance - S0,"Recovery, h after the end",-16.783333333333335,104.36480822467715,6,False
+storm,S3 equilibrium_guidance - S0,Recovered (share of seeds),0.0,0.0,6,False
+storm,S3 equilibrium_guidance - S0,"Extra fuel, t",-15.750000000000009,99.05268832184944,6,False
+storm,S3 equilibrium_guidance - S0,Extra on-call pilot-h,13.116666666666674,143.82386482173413,6,False
+storm,S3 equilibrium_guidance - S0,"Extra container delay, h",-0.2283333333333333,0.28880778961247083,6,False
+storm,S3 equilibrium_guidance - S0,Extra calls dropped,0.0,0.0,6,False
+storm,S4 evolutionary_guidance - S0,Excess ship-h waiting (all),-82.05000000000011,283.41842168150214,6,False
+storm,S4 evolutionary_guidance - S0,Excess ship-h waiting (sea-going),-97.28333333333346,164.8898500090908,6,False
+storm,S4 evolutionary_guidance - S0,"Peak excess, ships",4.833333333333333,4.27143081279601,6,True
+storm,S4 evolutionary_guidance - S0,"Recovery, h after the end",-5.966666666666669,64.80972167625534,6,False
+storm,S4 evolutionary_guidance - S0,Recovered (share of seeds),0.0,0.0,6,False
+storm,S4 evolutionary_guidance - S0,"Extra fuel, t",-11.666666666666666,241.0167957628629,6,False
+storm,S4 evolutionary_guidance - S0,Extra on-call pilot-h,-48.53333333333334,118.05246378390764,6,False
+storm,S4 evolutionary_guidance - S0,"Extra container delay, h",-0.4033333333333334,0.5400533523431763,6,False
+storm,S4 evolutionary_guidance - S0,Extra calls dropped,0.0,0.6637213759655161,6,False
+lock,S0 baseline (against its twin),Excess ship-h waiting (all),163.8166666666667,89.74689697685223,6,True
+lock,S0 baseline (against its twin),Excess ship-h waiting (sea-going),29.683333333333337,64.79339779118651,6,False
+lock,S0 baseline (against its twin),"Peak excess, ships",26.0,9.409874550047155,6,True
+lock,S0 baseline (against its twin),"Recovery, h after the end",41.083333333333336,55.531644893806806,6,False
+lock,S0 baseline (against its twin),Recovered (share of seeds),1.0,0.0,6,True
+lock,S0 baseline (against its twin),"Extra fuel, t",-14.116666666666672,163.1392229771281,6,False
+lock,S0 baseline (against its twin),Extra on-call pilot-h,-1.8833333333333353,103.55309389412082,6,False
+lock,S0 baseline (against its twin),"Extra container delay, h",0.14333333333333334,0.23918539175732992,6,False
+lock,S0 baseline (against its twin),Extra calls dropped,0.0,0.0,6,False
+lock,S1 local_lookahead - S0,Excess ship-h waiting (all),-40.7,156.7188970474512,6,False
+lock,S1 local_lookahead - S0,Excess ship-h waiting (sea-going),9.083333333333337,120.6047565588229,6,False
+lock,S1 local_lookahead - S0,"Peak excess, ships",-2.8333333333333335,8.865505743140695,6,False
+lock,S1 local_lookahead - S0,"Recovery, h after the end",-10.466666666666667,48.8481647993992,6,False
+lock,S1 local_lookahead - S0,Recovered (share of seeds),0.0,0.0,6,False
+lock,S1 local_lookahead - S0,"Extra fuel, t",12.966666666666667,156.9707462167107,6,False
+lock,S1 local_lookahead - S0,Extra on-call pilot-h,36.35,127.10530788622097,6,False
+lock,S1 local_lookahead - S0,"Extra container delay, h",-0.14833333333333332,0.19321209317970517,6,False
+lock,S1 local_lookahead - S0,Extra calls dropped,0.0,0.0,6,False
+lock,S2 chain_planning - S0,Excess ship-h waiting (all),-10.28333333333334,243.88943350785343,6,False
+lock,S2 chain_planning - S0,Excess ship-h waiting (sea-going),24.05,91.83382770903779,6,False
+lock,S2 chain_planning - S0,"Peak excess, ships",-1.5,10.29838094692263,6,False
+lock,S2 chain_planning - S0,"Recovery, h after the end",-10.583333333333336,71.40273771439473,6,False
+lock,S2 chain_planning - S0,Recovered (share of seeds),0.0,0.0,6,False
+lock,S2 chain_planning - S0,"Extra fuel, t",27.96666666666667,185.13872979303645,6,False
+lock,S2 chain_planning - S0,Extra on-call pilot-h,21.75,151.02229540657333,6,False
+lock,S2 chain_planning - S0,"Extra container delay, h",-0.0733333333333333,0.3580816293726514,6,False
+lock,S2 chain_planning - S0,Extra calls dropped,0.0,0.0,6,False
+lock,S3 equilibrium_guidance - S0,Excess ship-h waiting (all),29.88333333333333,203.304200055274,6,False
+lock,S3 equilibrium_guidance - S0,Excess ship-h waiting (sea-going),-8.283333333333333,65.69391387245835,6,False
+lock,S3 equilibrium_guidance - S0,"Peak excess, ships",-3.0,6.89759487145079,6,False
+lock,S3 equilibrium_guidance - S0,"Recovery, h after the end",-4.11666666666667,72.77069789669773,6,False
+lock,S3 equilibrium_guidance - S0,Recovered (share of seeds),0.0,0.0,6,False
+lock,S3 equilibrium_guidance - S0,"Extra fuel, t",-29.89999999999999,189.83781954359088,6,False
+lock,S3 equilibrium_guidance - S0,Extra on-call pilot-h,14.450000000000008,114.9596031739897,6,False
+lock,S3 equilibrium_guidance - S0,"Extra container delay, h",-0.25166666666666665,0.3602739707170626,6,False
+lock,S3 equilibrium_guidance - S0,Extra calls dropped,0.0,0.0,6,False
+lock,S4 evolutionary_guidance - S0,Excess ship-h waiting (all),-2.9500000000000006,146.3250319809885,6,False
+lock,S4 evolutionary_guidance - S0,Excess ship-h waiting (sea-going),-34.49999999999999,174.0322758452701,6,False
+lock,S4 evolutionary_guidance - S0,"Peak excess, ships",-3.3333333333333335,6.4577963846152775,6,False
+lock,S4 evolutionary_guidance - S0,"Recovery, h after the end",-2.1166666666666694,69.34311199646963,6,False
+lock,S4 evolutionary_guidance - S0,Recovered (share of seeds),0.0,0.0,6,False
+lock,S4 evolutionary_guidance - S0,"Extra fuel, t",-78.13333333333334,241.11522911830085,6,False
+lock,S4 evolutionary_guidance - S0,Extra on-call pilot-h,35.46666666666666,77.5537529446314,6,False
+lock,S4 evolutionary_guidance - S0,"Extra container delay, h",-0.20833333333333334,0.6238421923830912,6,False
+lock,S4 evolutionary_guidance - S0,Extra calls dropped,0.16666666666666666,0.42843030593938586,6,False
