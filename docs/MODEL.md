@@ -1370,3 +1370,22 @@ berth zone stays full drops that call after 24 h (`NEXT_CALL_WAIT_MIN`, §15.2),
 is counted (`silent.next_call_dropped`), and runs that should keep every call can lengthen the wait with
 `--set engine.NEXT_CALL_WAIT_MIN=...`. Not built: a fairway closed by an accident and a terminal out of service
 (the design: `docs/strategies/surge_and_disruption_scenarios.md` §3).
+
+## 21. Results of the second iteration (December 2026)
+
+Full tables: `docs/strategies/results_iteration2.md`. The five strategies at x1.0 and x1.5 (60 days, seeds 2–7) and
+four events (40 days, each run with its twin), paired by seed against the baseline (bold: the 95 % interval excludes 0):
+
+| | Baseline | S1 local look-ahead | S2 chain planning | S3 equilibrium guidance | S4 evolutionary guidance |
+|---|---|---|---|---|---|
+| x1.0: waiting for a pilot | 258 ship-h | **−43 %** | **−43 %** | **−42 %** | **−44 %** |
+| x1.0: fuel | 1,459 t/day | **−0.5 %** | **−0.7 %** | **−3.0 %** | **−3.1 %** |
+| x1.5: all ships waiting | 1,275 ship-h/day | **−4.6 %** | −4.4 % | **−4.5 %** | **−4.8 %** |
+| x1.5: waiting for a pilot | 3,272 ship-h | **−41 %** | **−41 %** | **−39 %** | **−40 %** |
+| x1.5: fuel | 2,252 t/day | **−2.4 %** | **−2.5 %** | **−4.9 %** | **−4.7 %** |
+| x1.5: containers > 2 h late | 58 % | **−8 pt** | **−7 pt** | **−6 pt** | **−7 pt** |
+| Recovery from events | surge 306 h, pilotage stop 99 h, storm 112 h, lock 41 h | no difference | no difference | no difference | no difference |
+| Realism | calibrated VTS, simpler than practice | highest | medium | low–medium | lowest |
+
+S3 is the best overall (waiting and twice the fuel saving of S1/S2), S1 the most realistic; no strategy changes how the
+port recovers from an event. The baseline is simpler than the real VTS, so the gains are an upper bound.
