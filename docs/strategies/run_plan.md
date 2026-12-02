@@ -1,5 +1,7 @@
 # Run plan for the four port strategies
 
+**Superseded for what is run next by `run_plan_iteration2.md` (30 November 2026).** This is the first iteration's plan.
+
 What to run, in what order, and what each step must show before the next one starts. Strategies:
 `baseline` (reference), `local_lookahead` (S1), `chain_planning` (S2), `equilibrium_guidance` (S3),
 `evolutionary_guidance` (S4). Design: `port_management_strategies.md`.
