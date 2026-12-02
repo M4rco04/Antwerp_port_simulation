@@ -1,0 +1,34 @@
+{
+  "label": "it2-ev-lock-S2",
+  "reps": 4,
+  "seed": 2,
+  "start": "2026-10-21 00:00",
+  "days": 40.0,
+  "warmup": 12.5,
+  "delays": true,
+  "background": true,
+  "weather": "bootstrap",
+  "containers": "nhpp",
+  "container_rate": 1.0,
+  "bunching": true,
+  "routing": "lanes",
+  "checks": false,
+  "measure_until": null,
+  "holdout": null,
+  "set": [
+    "engine.NEXT_CALL_WAIT_MIN=4320"
+  ],
+  "vts": "chain_planning",
+  "vts_options": {},
+  "background_rate": 1.0,
+  "pilots": "standard",
+  "events": [],
+  "no_validation": true,
+  "code": {
+    "commit": "ee6a3d5e8688",
+    "branch": "main",
+    "dirty": false,
+    "changed": [],
+    "diff_sha1": null
+  }
+}
