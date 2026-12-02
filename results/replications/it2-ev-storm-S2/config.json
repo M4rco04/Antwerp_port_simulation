@@ -1,6 +1,6 @@
 {
   "label": "it2-ev-storm-S2",
-  "reps": 4,
+  "reps": 6,
   "seed": 2,
   "start": "2026-10-21 00:00",
   "days": 40.0,
@@ -36,7 +36,7 @@
   ],
   "no_validation": true,
   "code": {
-    "commit": "78e8faad25b3",
+    "commit": "6ac51f7645fa",
     "branch": "main",
     "dirty": false,
     "changed": [],

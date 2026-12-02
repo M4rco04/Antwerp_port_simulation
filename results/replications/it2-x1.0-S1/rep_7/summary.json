@@ -1,0 +1,503 @@
+{
+  "steps": 17280,
+  "days": 60.0,
+  "stopped_early": false,
+  "stop_reason": null,
+  "start": "2026-10-21 00:00:00+00:00",
+  "warmup_min": 21600.0,
+  "step_min": 5.0,
+  "ships_generated": 17587,
+  "removed_infeasible": 1,
+  "ships_finished_after_warmup": 12539,
+  "still_in_area": 599,
+  "code": {
+    "commit": "6ac51f7645fa",
+    "branch": "main",
+    "dirty": false,
+    "changed": [],
+    "diff_sha1": null
+  },
+  "per_class": {
+    "bulk_general": {
+      "n": 1228,
+      "hours_in_area_mean": 59.62,
+      "spawned_h_mean": 0.0,
+      "sailing_h_mean": 8.18,
+      "lock_queue_h_mean": 0.95,
+      "in_lock_h_mean": 0.82,
+      "to_station_h_mean": 0.21,
+      "wait_clearance_h_mean": 0.3,
+      "boarding_h_mean": 0.26,
+      "pilot_change_h_mean": 0.35,
+      "dwell_port_h_mean": 23.17,
+      "mooring_h_mean": 0.14,
+      "at_berth_h_mean": 22.51,
+      "unmooring_h_mean": 0.27,
+      "to_anchorage_h_mean": 0.02,
+      "anchored_h_mean": 2.47,
+      "wait_pilot_h_mean": 0.01
+    },
+    "container": {
+      "n": 431,
+      "hours_in_area_mean": 51.61,
+      "spawned_h_mean": 0.0,
+      "sailing_h_mean": 11.28,
+      "lock_queue_h_mean": 0.52,
+      "in_lock_h_mean": 0.37,
+      "to_station_h_mean": 0.22,
+      "wait_clearance_h_mean": 1.47,
+      "boarding_h_mean": 0.25,
+      "pilot_change_h_mean": 0.37,
+      "dwell_port_h_mean": 0.0,
+      "mooring_h_mean": 0.53,
+      "at_berth_h_mean": 31.91,
+      "unmooring_h_mean": 0.61,
+      "to_anchorage_h_mean": 0.11,
+      "anchored_h_mean": 4.0,
+      "wait_pilot_h_mean": 0.01
+    },
+    "inland_cargo": {
+      "n": 5920,
+      "hours_in_area_mean": 32.74,
+      "spawned_h_mean": 0.0,
+      "sailing_h_mean": 4.68,
+      "lock_queue_h_mean": 1.27,
+      "in_lock_h_mean": 1.27,
+      "to_station_h_mean": 0.0,
+      "wait_clearance_h_mean": 0.0,
+      "boarding_h_mean": 0.0,
+      "pilot_change_h_mean": 0.0,
+      "dwell_port_h_mean": 8.52,
+      "mooring_h_mean": 0.31,
+      "at_berth_h_mean": 16.25,
+      "unmooring_h_mean": 0.12,
+      "to_anchorage_h_mean": 0.17,
+      "anchored_h_mean": 0.2,
+      "wait_pilot_h_mean": 0.0
+    },
+    "inland_tanker": {
+      "n": 3963,
+      "hours_in_area_mean": 45.71,
+      "spawned_h_mean": 0.0,
+      "sailing_h_mean": 4.96,
+      "lock_queue_h_mean": 1.37,
+      "in_lock_h_mean": 1.27,
+      "to_station_h_mean": 0.0,
+      "wait_clearance_h_mean": 0.0,
+      "boarding_h_mean": 0.0,
+      "pilot_change_h_mean": 0.0,
+      "dwell_port_h_mean": 9.91,
+      "mooring_h_mean": 0.31,
+      "at_berth_h_mean": 27.51,
+      "unmooring_h_mean": 0.18,
+      "to_anchorage_h_mean": 0.07,
+      "anchored_h_mean": 0.17,
+      "wait_pilot_h_mean": 0.0
+    },
+    "passenger": {
+      "n": 216,
+      "hours_in_area_mean": 28.05,
+      "spawned_h_mean": 0.0,
+      "sailing_h_mean": 3.84,
+      "lock_queue_h_mean": 1.03,
+      "in_lock_h_mean": 0.84,
+      "to_station_h_mean": 0.0,
+      "wait_clearance_h_mean": 0.0,
+      "boarding_h_mean": 0.0,
+      "pilot_change_h_mean": 0.0,
+      "dwell_port_h_mean": 19.15,
+      "mooring_h_mean": 0.02,
+      "at_berth_h_mean": 3.18,
+      "unmooring_h_mean": 0.03,
+      "to_anchorage_h_mean": 0.0,
+      "anchored_h_mean": 0.0,
+      "wait_pilot_h_mean": 0.0
+    },
+    "tanker": {
+      "n": 781,
+      "hours_in_area_mean": 81.25,
+      "spawned_h_mean": 0.0,
+      "sailing_h_mean": 10.57,
+      "lock_queue_h_mean": 1.58,
+      "in_lock_h_mean": 1.19,
+      "to_station_h_mean": 0.22,
+      "wait_clearance_h_mean": 0.45,
+      "boarding_h_mean": 0.27,
+      "pilot_change_h_mean": 0.44,
+      "dwell_port_h_mean": 12.0,
+      "mooring_h_mean": 0.26,
+      "at_berth_h_mean": 45.05,
+      "unmooring_h_mean": 0.34,
+      "to_anchorage_h_mean": 0.03,
+      "anchored_h_mean": 8.88,
+      "wait_pilot_h_mean": 0.01
+    }
+  },
+  "utilisation_mean": {
+    "tugs_busy": 2.61,
+    "pilot_boats_busy": 3.78,
+    "boatmen_busy": 0.68,
+    "pilots_busy_dock": 7.32,
+    "pilots_busy_river": 20.4,
+    "pilots_busy_sea": 18.71
+  },
+  "anchored_mean": 16.17,
+  "pilots": {
+    "preset": "standard",
+    "call_delay_min": 60.0,
+    "base": {
+      "dock": 16,
+      "river": 36,
+      "sea": 34
+    },
+    "on_call_cap": {
+      "dock": 9,
+      "river": 15,
+      "sea": 36
+    },
+    "dock": {
+      "busy_mean": 7.59,
+      "busy_p50": 7.0,
+      "busy_p95": 13.0,
+      "busy_p99": 15.0,
+      "busy_max": 16,
+      "on_duty_p95": 16.0,
+      "on_duty_max": 17,
+      "on_call_p95": 0.0,
+      "on_call_max": 1,
+      "calls": 1,
+      "on_call_paid_h": 4.0,
+      "on_call_on_board_h": 0.0,
+      "time_at_cap_share": 0.0
+    },
+    "river": {
+      "busy_mean": 21.15,
+      "busy_p50": 21.0,
+      "busy_p95": 30.0,
+      "busy_p99": 34.0,
+      "busy_max": 39,
+      "on_duty_p95": 39.0,
+      "on_duty_max": 43,
+      "on_call_p95": 4.0,
+      "on_call_max": 7,
+      "calls": 49,
+      "on_call_paid_h": 508.0,
+      "on_call_on_board_h": 194.4,
+      "time_at_cap_share": 0.0
+    },
+    "sea": {
+      "busy_mean": 19.32,
+      "busy_p50": 19.0,
+      "busy_p95": 28.0,
+      "busy_p99": 31.0,
+      "busy_max": 35,
+      "on_duty_p95": 34.0,
+      "on_duty_max": 37,
+      "on_call_p95": 0.0,
+      "on_call_max": 3,
+      "calls": 8,
+      "on_call_paid_h": 51.8,
+      "on_call_on_board_h": 17.6,
+      "time_at_cap_share": 0.0
+    },
+    "boats": {
+      "busy_p95": 7.0,
+      "time_all_busy_share": 0.0459
+    },
+    "ship_hours_waiting_for_pilot": 129.8,
+    "alerts": {
+      "on_board_over_24h": 0
+    }
+  },
+  "waiting": {
+    "ship_hours": {
+      "wait_clearance": 1666.0,
+      "to_anchorage": 1389.1,
+      "anchored": 16867.4,
+      "wait_pilot": 23.0,
+      "lock_queue": 18292.1,
+      "total": 38237.6
+    },
+    "planned_stays_ship_hours": 17697.3,
+    "total_less_stays_ship_hours": 20540.3,
+    "total_less_stays_per_day": 456.5,
+    "pilot_ships_less_stays_ship_hours": 5275.7,
+    "pilot_ships_less_stays_per_day": 117.2,
+    "clearance_by_reason_ship_hours": {
+      "pilot": 106.8,
+      "tide": 399.0,
+      "weather": 232.8,
+      "destination": 679.8,
+      "no_route": 1.8,
+      "strategy": 4.8,
+      "anchor_stay": 14218.8,
+      "unchecked": 800.4,
+      "other": 0.0
+    }
+  },
+  "jam": {
+    "stuck_over_1h_ship_hours": 21.4,
+    "stuck_over_1h_max_at_once": 3,
+    "longest_stuck_h": 3.8,
+    "longest_stuck_ship": "B12781",
+    "longest_stuck_until_day": 43.69,
+    "flag": false
+  },
+  "release_valves": {
+    "encounter_rule_overridden": 0,
+    "depth_hold_overridden": 0,
+    "squeeze_past": 128,
+    "total": 128,
+    "per_1000_ships": 7.3
+  },
+  "silent": {
+    "next_call_dropped": 1,
+    "next_call_unfit": 5,
+    "destination_redrawn": 1,
+    "berth_wait": 0,
+    "anchorage_full": 64,
+    "no_anchorage": 16
+  },
+  "removed_why": {
+    "no route at high water": 1
+  },
+  "squeeze_where": {
+    "docks": 62,
+    "km 20-25": 18,
+    "km 55-60": 7,
+    "km 5-10": 1,
+    "off the river axis": 1,
+    "km 70-75": 1
+  },
+  "locks": {
+    "Berendrecht.inland": 35.7,
+    "Berendrecht.sea_going": 19.8,
+    "Boudewijn.inland": 21.7,
+    "Boudewijn.sea_going": 8.3,
+    "Hansweert.inland": 100.2,
+    "Hansweert.sea_going": 0.6,
+    "Kallo.inland": 25.3,
+    "Kallo.sea_going": 5.4,
+    "Kattendijk.inland": 0.2,
+    "Kattendijk.sea_going": 0.3,
+    "Kieldrecht.inland": 28.8,
+    "Kieldrecht.sea_going": 9.2,
+    "Kreekrak.inland": 168.5,
+    "Kreekrak.sea_going": 4.3,
+    "Terneuzen.inland": 121.9,
+    "Terneuzen.sea_going": 23.7,
+    "Van Cauwelaert.inland": 77.9,
+    "Van Cauwelaert.sea_going": 4.5,
+    "Zandvliet.inland": 40.1,
+    "Zandvliet.sea_going": 15.5
+  },
+  "vts": {
+    "strategy": "local_lookahead",
+    "description": "S1: each resource on its own with a short look-ahead (lock balancing, look-ahead lockages, JIT speeds)",
+    "levers": [
+      "clearance",
+      "anchorage",
+      "speed",
+      "lock_route",
+      "lock_chamber",
+      "lockage"
+    ],
+    "options": {},
+    "hooks": [
+      "avoid_locks",
+      "choose_chamber",
+      "keep_lock_open",
+      "on_request",
+      "on_tick"
+    ],
+    "cleared": 6572,
+    "cleared_without_pilot": 35669,
+    "rejected": {},
+    "overrides": {
+      "lock_chamber": 5525
+    },
+    "restrictions_made": 0
+  },
+  "containers": {
+    "n": 431,
+    "berth_delay_h_mean": 5.96,
+    "berth_delay_h_median": 0.69,
+    "early_over_1h_share": 0.042,
+    "late_over_2h_share": 0.276,
+    "late_over_12h_share": 0.135,
+    "slowed_at_sea_h_mean": 1.51
+  },
+  "emissions": {
+    "units": "tonnes; per day: tonnes a day; per call: tonnes a ship",
+    "after_warmup": {
+      "fuel_t": 67591.229,
+      "co2_t": 216491.831,
+      "nox_t": 2500.647,
+      "sox_t": 120.085,
+      "pm_t": 52.353
+    },
+    "after_warmup_per_day": {
+      "fuel_t": 1502.027,
+      "co2_t": 4810.93,
+      "nox_t": 55.57,
+      "sox_t": 2.669,
+      "pm_t": 1.163
+    },
+    "after_warmup_fuel_by_activity_t": {
+      "sailing": 30783.527,
+      "manoeuvring": 3616.803,
+      "waiting": 3985.978,
+      "berth": 29204.921
+    },
+    "whole_run": {
+      "fuel_t": 86134.101,
+      "co2_t": 275879.467,
+      "nox_t": 3188.083,
+      "sox_t": 152.771,
+      "pm_t": 66.82
+    },
+    "days_after_warmup": 45.0,
+    "after_warmup_by_class": {
+      "bulk_general": {
+        "fuel_t": 11000.682,
+        "co2_t": 35268.186,
+        "nox_t": 554.182,
+        "sox_t": 21.507,
+        "pm_t": 10.582,
+        "fuel_t_sailing": 7011.941,
+        "fuel_t_manoeuvring": 549.323,
+        "fuel_t_waiting": 460.507,
+        "fuel_t_berth": 2978.91
+      },
+      "container": {
+        "fuel_t": 19700.956,
+        "co2_t": 63161.265,
+        "nox_t": 992.69,
+        "sox_t": 38.517,
+        "pm_t": 18.876,
+        "fuel_t_sailing": 12023.687,
+        "fuel_t_manoeuvring": 1208.406,
+        "fuel_t_waiting": 1375.072,
+        "fuel_t_berth": 5093.792
+      },
+      "inland_cargo": {
+        "fuel_t": 3403.429,
+        "co2_t": 10799.08,
+        "nox_t": 139.159,
+        "sox_t": 0.067,
+        "pm_t": 4.299,
+        "fuel_t_sailing": 2812.139,
+        "fuel_t_manoeuvring": 558.112,
+        "fuel_t_waiting": 33.177,
+        "fuel_t_berth": 0.0
+      },
+      "inland_tanker": {
+        "fuel_t": 2749.614,
+        "co2_t": 8724.525,
+        "nox_t": 112.424,
+        "sox_t": 0.055,
+        "pm_t": 3.454,
+        "fuel_t_sailing": 2156.01,
+        "fuel_t_manoeuvring": 564.865,
+        "fuel_t_waiting": 28.739,
+        "fuel_t_berth": 0.0
+      },
+      "passenger": {
+        "fuel_t": 659.634,
+        "co2_t": 2112.185,
+        "nox_t": 28.904,
+        "sox_t": 1.137,
+        "pm_t": 0.764,
+        "fuel_t_sailing": 90.738,
+        "fuel_t_manoeuvring": 67.862,
+        "fuel_t_waiting": 41.224,
+        "fuel_t_berth": 459.809
+      },
+      "tanker": {
+        "fuel_t": 30076.915,
+        "co2_t": 96426.589,
+        "nox_t": 673.287,
+        "sox_t": 58.802,
+        "pm_t": 14.377,
+        "fuel_t_sailing": 6689.011,
+        "fuel_t_manoeuvring": 668.235,
+        "fuel_t_waiting": 2047.259,
+        "fuel_t_berth": 20672.409
+      }
+    },
+    "per_call": {
+      "bulk_general": {
+        "n": 1228,
+        "fuel_t_per_call": 8.023,
+        "co2_t_per_call": 25.723,
+        "nox_t_per_call": 0.409,
+        "sox_t_per_call": 0.016,
+        "pm_t_per_call": 0.008,
+        "fuel_t_per_call_sailing": 5.255,
+        "fuel_t_per_call_manoeuvring": 0.407,
+        "fuel_t_per_call_waiting": 0.326,
+        "fuel_t_per_call_berth": 2.036
+      },
+      "container": {
+        "n": 431,
+        "fuel_t_per_call": 43.812,
+        "co2_t_per_call": 140.461,
+        "nox_t_per_call": 2.216,
+        "sox_t_per_call": 0.086,
+        "pm_t_per_call": 0.042,
+        "fuel_t_per_call_sailing": 26.928,
+        "fuel_t_per_call_manoeuvring": 2.702,
+        "fuel_t_per_call_waiting": 2.965,
+        "fuel_t_per_call_berth": 11.217
+      },
+      "inland_cargo": {
+        "n": 5920,
+        "fuel_t_per_call": 0.542,
+        "co2_t_per_call": 1.718,
+        "nox_t_per_call": 0.022,
+        "sox_t_per_call": 0.0,
+        "pm_t_per_call": 0.001,
+        "fuel_t_per_call_sailing": 0.448,
+        "fuel_t_per_call_manoeuvring": 0.088,
+        "fuel_t_per_call_waiting": 0.005,
+        "fuel_t_per_call_berth": 0.0
+      },
+      "inland_tanker": {
+        "n": 3963,
+        "fuel_t_per_call": 0.636,
+        "co2_t_per_call": 2.019,
+        "nox_t_per_call": 0.026,
+        "sox_t_per_call": 0.0,
+        "pm_t_per_call": 0.001,
+        "fuel_t_per_call_sailing": 0.498,
+        "fuel_t_per_call_manoeuvring": 0.131,
+        "fuel_t_per_call_waiting": 0.007,
+        "fuel_t_per_call_berth": 0.0
+      },
+      "passenger": {
+        "n": 216,
+        "fuel_t_per_call": 2.594,
+        "co2_t_per_call": 8.306,
+        "nox_t_per_call": 0.113,
+        "sox_t_per_call": 0.004,
+        "pm_t_per_call": 0.003,
+        "fuel_t_per_call_sailing": 0.392,
+        "fuel_t_per_call_manoeuvring": 0.302,
+        "fuel_t_per_call_waiting": 0.181,
+        "fuel_t_per_call_berth": 1.72
+      },
+      "tanker": {
+        "n": 781,
+        "fuel_t_per_call": 32.855,
+        "co2_t_per_call": 105.335,
+        "nox_t_per_call": 0.752,
+        "sox_t_per_call": 0.064,
+        "pm_t_per_call": 0.016,
+        "fuel_t_per_call_sailing": 7.671,
+        "fuel_t_per_call_manoeuvring": 0.753,
+        "fuel_t_per_call_waiting": 2.081,
+        "fuel_t_per_call_berth": 22.35
+      }
+    }
+  }
+}
