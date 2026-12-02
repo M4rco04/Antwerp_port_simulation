@@ -73,6 +73,78 @@ today's practice (`MODEL.md` §19 for how well the baseline reproduces the port)
 | Inland cargo in lock queues, h | 2.20 | -0.06 ± 0.05 ★ | -0.04 ± 0.13 | -0.04 ± 0.12 | -0.07 ± 0.10 |
 | Squeeze-pasts | 432 | +6 ± 83 | -0 ± 92 | -6 ± 166 | +26 ± 94 |
 
+## The strategies against S1 (local look-ahead) as the reference
+
+S1 is the most realistic strategy (what a VTS could do with today's information and authority), so here it is the
+reference: each strategy less S1 on the same seed. The first baseline (S0) is left out of this comparison.
+
+
+**× 1.0** (6 seeds; S1's value, then each strategy less S1)
+
+| Figure | S1 local look-ahead | S2 chain planning | S3 equilibrium guidance | S4 evolutionary guidance |
+|---|---|---|---|---|
+| All ships waiting, ship-h/day | 460 | -3 ± 14 | +5 ± 7 | +5 ± 4 ★ |
+| Pilot ships waiting, ship-h/day | 124 | -3 ± 12 | +2 ± 12 | +1 ± 2 |
+| Waiting for a pilot, ship-h | 148 | -1 ± 21 | +2 ± 14 | -2 ± 10 |
+| Held by the strategy, ship-h | 4 | +0 ± 3 | +4 ± 3 ★ | +4 ± 3 ★ |
+| Fuel, t/day | 1,451 | -3 ± 4 | -37 ± 8 ★ | -38 ± 8 ★ |
+| CO2, t/day | 4,649 | -9 ± 12 | -119 ± 26 ★ | -121 ± 26 ★ |
+| Container berth delay, h | 6.45 | +0.16 ± 0.36 | +0.55 ± 0.32 ★ | +0.35 ± 0.26 ★ |
+| Containers > 2 h late, share | 0.32 | +0.01 ± 0.02 | +0.02 ± 0.02 ★ | +0.02 ± 0.01 ★ |
+| Containers > 12 h late, share | 0.15 | +0.00 ± 0.01 | +0.01 ± 0.02 | +0.00 ± 0.01 |
+| Sea on-call pilot-h | 89 | -16 ± 14 ★ | +9 ± 33 | +4 ± 25 |
+| River on-call pilot-h | 642 | +86 ± 167 | +84 ± 108 | +56 ± 130 |
+| Inland cargo in lock queues, h | 1.27 | -0.01 ± 0.01 | +0.01 ± 0.02 | +0.01 ± 0.01 |
+| Squeeze-pasts | 110 | +42 ± 51 | -7 ± 64 | +50 ± 31 ★ |
+
+**× 1.5** (6 seeds; S1's value, then each strategy less S1)
+
+| Figure | S1 local look-ahead | S2 chain planning | S3 equilibrium guidance | S4 evolutionary guidance |
+|---|---|---|---|---|
+| All ships waiting, ship-h/day | 1,217 | +2 ± 67 | +1 ± 60 | -3 ± 48 |
+| Pilot ships waiting, ship-h/day | 336 | -8 ± 16 | -8 ± 20 | +5 ± 39 |
+| Waiting for a pilot, ship-h | 1,932 | +3 ± 108 | +66 ± 63 ★ | +39 ± 103 |
+| Held by the strategy, ship-h | 153 | -6 ± 33 | -72 ± 42 ★ | -66 ± 50 ★ |
+| Fuel, t/day | 2,198 | -2 ± 8 | -58 ± 8 ★ | -51 ± 19 ★ |
+| CO2, t/day | 7,042 | -6 ± 25 | -184 ± 25 ★ | -165 ± 60 ★ |
+| Container berth delay, h | 10.64 | -0.44 ± 0.84 | -0.68 ± 0.50 ★ | -0.27 ± 0.71 |
+| Containers > 2 h late, share | 0.50 | +0.01 ± 0.02 | +0.02 ± 0.01 ★ | +0.01 ± 0.02 |
+| Containers > 12 h late, share | 0.24 | +0.00 ± 0.01 | -0.00 ± 0.01 | -0.00 ± 0.01 |
+| Sea on-call pilot-h | 3,100 | +30 ± 136 | +244 ± 314 | -81 ± 213 |
+| River on-call pilot-h | 9,126 | +637 ± 239 ★ | +604 ± 383 ★ | +300 ± 313 |
+| Inland cargo in lock queues, h | 2.14 | +0.01 ± 0.14 | +0.02 ± 0.13 | -0.01 ± 0.07 |
+| Squeeze-pasts | 438 | -7 ± 69 | -12 ± 130 | +20 ± 130 |
+
+**Under the events** (S1's value against its twin, then each strategy less S1)
+
+| Event | Figure | S1 | S2 chain planning | S3 equilibrium guidance | S4 evolutionary guidance |
+|---|---|---|---|---|---|
+| surge | Excess ship-h waiting (all) | 7,183 | +1377 ± 653 ★ | +778 ± 1730 | +80 ± 1006 |
+| surge | Peak excess, ships | 118 | +13 ± 16 | -0 ± 7 | -3 ± 15 |
+| surge | Recovery, h after the end | 267 | -4 ± 74 | +38 ± 74 | -30 ± 197 |
+| surge | Extra fuel, t | 10,345 | +397 ± 384 ★ | -288 ± 523 | -331 ± 252 ★ |
+| pilots | Excess ship-h waiting (all) | 5,663 | -89 ± 387 | -250 ± 156 ★ | +105 ± 561 |
+| pilots | Peak excess, ships | 182 | -2 ± 5 | -0 ± 4 | -2 ± 8 |
+| pilots | Recovery, h after the end | 86 | +30 ± 180 | +34 ± 175 | +11 ± 219 |
+| pilots | Extra fuel, t | 1,099 | +34 ± 194 | -64 ± 247 | +89 ± 233 |
+| storm | Excess ship-h waiting (all) | 2,236 | +33 ± 440 | -109 ± 373 | -103 ± 395 |
+| storm | Peak excess, ships | 104 | +2 ± 5 | +4 ± 7 | +5 ± 7 |
+| storm | Recovery, h after the end | 120 | -5 ± 62 | -25 ± 64 | -14 ± 107 |
+| storm | Extra fuel, t | 582 | +28 ± 168 | -32 ± 236 | -28 ± 287 |
+| lock | Excess ship-h waiting (all) | 123 | +30 ± 318 | +71 ± 308 | +38 ± 169 |
+| lock | Peak excess, ships | 23 | +1 ± 5 | -0 ± 4 | -0 ± 3 |
+| lock | Recovery, h after the end | 31 | -0 ± 41 | +6 ± 61 | +8 ± 35 |
+| lock | Extra fuel, t | -1 | +15 ± 84 | -43 ± 104 | -91 ± 126 |
+
+**Reading.** Against S1 no strategy lowers the waiting, at x1.0 or x1.5: the cut in the waiting for a pilot (about
+40 %) and in the total waiting at x1.5 (about 4.5 %) that S2–S4 showed against S0 is all S1's. What remains is fuel:
+S3 and S4 save about 2.5 % more (37–58 t a day) with their start times and speeds, at about 2 points more container
+ships over 2 h late, and (S3 at x1.5) some more waiting for a pilot; they hold ships back less than S1 does. S2 is S1
+with about 600 more river on-call pilot-hours at x1.5. Under the events nothing changes the recovery; S2 does worse in
+the surge (+1,377 excess ship-hours, +397 t of fuel), S3 a little better in the pilotage stop (−250 ship-hours), S4
+saves 331 t of extra fuel in the surge. S1 with stronger just-in-time speed advice may close most of the fuel gap.
+
+
 ## The events
 
 What each event did, the baseline against its twin (the same seed without the event):

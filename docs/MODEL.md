@@ -1389,3 +1389,20 @@ four events (40 days, each run with its twin), paired by seed against the baseli
 
 S3 is the best overall (waiting and twice the fuel saving of S1/S2), S1 the most realistic; no strategy changes how the
 port recovers from an event. The baseline is simpler than the real VTS, so the gains are an upper bound.
+
+**Against S1 as the reference** (the most realistic strategy; the first baseline left out; bold: the interval
+excludes 0):
+
+| | S1 local look-ahead | S2 chain planning | S3 equilibrium guidance | S4 evolutionary guidance |
+|---|---|---|---|---|
+| x1.0: all ships waiting | 460 ship-h/day | -0.6 % | +1.2 % | **+1.1 %** |
+| x1.0: waiting for a pilot | 148 ship-h | -0.9 % | +1.1 % | -1.3 % |
+| x1.0: fuel | 1,451 t/day | -0.2 % | **-2.6 %** | **-2.6 %** |
+| x1.0: containers > 2 h late | 32 % | +1 pt | **+2 pt** | **+2 pt** |
+| x1.5: all ships waiting | 1,217 ship-h/day | +0.1 % | +0.1 % | -0.2 % |
+| x1.5: waiting for a pilot | 1,932 ship-h | +0.1 % | **+3.4 %** | +2.0 % |
+| x1.5: fuel | 2,198 t/day | -0.1 % | **-2.6 %** | **-2.3 %** |
+| x1.5: containers > 2 h late | 50 % | +1 pt | **+2 pt** | +1 pt |
+| Recovery from events | reference | no difference (surge: worse) | no difference | no difference |
+
+Against S1 none of the others lowers the waiting; S3 and S4 add about 2.5 % less fuel at about 2 points more late container ships. S1 holds the waiting gains on its own.
