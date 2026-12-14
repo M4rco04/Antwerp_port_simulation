@@ -74,8 +74,8 @@ berths and anchorages are shared resources with queues.
 Its main use is to compare strategies of the vessel traffic service (VTS): the same traffic, in the same weather, is
 run under different strategies, and the waiting times, delays, fuel and emissions are compared.
 
-**Award:** the project won 1st place at the 69th Barbórka Scientific Conference of AGH Student Scientific Circles
-(*69. Barbórkowa Konferencja Naukowa Studenckich Kół Naukowych AGH*), in the section Computer Science and
+**Award:** the project won 1st place at the 67th Barbórka Scientific Conference of AGH Student Scientific Circles
+(*67. Barbórkowa Konferencja Naukowa Studenckich Kół Naukowych AGH*), in the section Computer Science and
 Teleinformatics – Section A (*Informatyka i teleinformatyka – sekcja A*), on 7 December 2026.
 
 ### 1.2 Scope
